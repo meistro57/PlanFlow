@@ -6,7 +6,7 @@
 - Reject general-note dimensions (widths, thicknesses, minimum depths, bearing) as elevation candidates, so only explicit or evidence-backed elevations are extracted.
 - Keep negative elevation signs (a leading minus is no longer absorbed into the label), and parse explicit `+`/`-` values.
 - Group duplicate elevations while retaining every source occurrence, and separate raw candidates from confirmed project levels and rejected candidates.
-- Review levels with confirm / reject / restore, manual entries, click-to-zoom evidence, confidence and per-size or all-column bulk assignment with a confirm step. Unconfirmed candidates do not drive quantities.
+- Review levels with confirm / reject / restore, manual entries and rename, click-to-zoom evidence, confidence and per-size or all-column bulk assignment with a confirm step. Unconfirmed candidates do not drive quantities.
 
 ### Column schedule (issue #8)
 - Assign stable preliminary column marks (`C1`, `C2`, …) and show them as tags on the drawing.

@@ -296,21 +296,24 @@ function levelsView(){
  if(!D?.steel){$('lvs').innerHTML='<p>Open a drawing set first.</p>';return}
  const all=levelModel();
  $('lvs').innerHTML=all.length?all.map(l=>{
+  const key=l.src==='manual'?l.id:l.key,editing=lvEdit===key;
   const badge=l.state==='confirmed'?'<span class="flag">confirmed</span>':l.state==='manual'?'<span class="flag">manual</span>':l.state==='rejected'?'<span class="soft">rejected</span>':'<span class="soft">candidate</span>';
   const occ=l.n?`<span class="soft">×${l.n}${l.sheets.length>1?` · ${l.sheets.length} sheets`:''}</span>`:'';
   const acts=[];
   if(l.state==='candidate'||l.state==='rejected')acts.push(`<button data-lvok="${esc(l.key)}">${l.state==='rejected'?'Restore':'Confirm'}</button>`);
   if(l.state==='confirmed'||l.state==='candidate')acts.push(`<button data-lvno="${esc(l.key)}">Reject</button>`);
+  if(l.state==='confirmed'||l.state==='manual')acts.push(`<button data-lved="${esc(key)}" data-lvsrc="${l.src}">Edit</button>`);
   if(l.src==='manual')acts.push(`<button data-lvdel="${esc(l.id)}">Remove</button>`);
   if(pdf&&l.occ&&l.occ[0]?.page)acts.push(`<button data-lvgo="${esc(l.id)}">Show</button>`);
-  return`<div class="lv"${l.state==='rejected'?' style="opacity:.55"':''}><span class="size" title="${esc((l.occ||[]).map(o=>o.txt).join(' · '))}">${esc(l.label||l.type||'Level')}</span><span class="num">${esc(ftin(l.ft))}</span><span class="soft">${esc(l.type||'')}${l.datum?` · ${esc(l.datum)}`:''} ${badge} ${occ}</span><span style="display:flex;gap:6px;justify-content:flex-end">${acts.join('')}</span></div>`}).join(''):'<p>No elevations found. Add a level above.</p>';
+  const labelCell=editing?`<input class="lvedit" data-lvedit="${esc(key)}" data-lvsrc="${l.src}" value="${esc(l.label)}" placeholder="Level name">`:`<span class="size" title="${esc((l.occ||[]).map(o=>o.txt).join(' · '))}">${esc(l.label||l.type||'Level')}</span>`;
+  return`<div class="lv"${l.state==='rejected'?' style="opacity:.55"':''}>${labelCell}<span class="num">${esc(ftin(l.ft))}</span><span class="soft">${esc(l.type||'')}${l.datum?` · ${esc(l.datum)}`:''} ${badge} ${occ}</span><span style="display:flex;gap:6px;justify-content:flex-end">${acts.join('')}</span></div>`}).join(''):'<p>No elevations found. Add a level above.</p>';
  const lv=levels(),cols=live().filter(r=>rkind(r)==='col'),sizes=[...new Set(cols.map(rsz))].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
  const lvOpts=lv.map(l=>`<option value="${esc(l.id)}">${esc(l.label||l.type||'Level')} ${esc(ftin(l.ft))}</option>`).join('');
  $('baBand').hidden=!cols.length;
  $('baSize').innerHTML='<option value="">All columns</option>'+sizes.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
  $('baLo').innerHTML='<option value="">Lower —</option>'+lvOpts;$('baHi').innerHTML='<option value="">Upper —</option>'+lvOpts;
 }
-let pendingBulk=null;
+let pendingBulk=null,lvEdit=null;
 $('baApply').onclick=()=>{const sz=$('baSize').value,lo=$('baLo').value,hi=$('baHi').value;
  const cols=live().filter(r=>rkind(r)==='col'&&(!sz||rsz(r)===sz));
  if(!lo&&!hi){say('Pick a lower or upper level.');return}
@@ -319,10 +322,15 @@ $('baApply').onclick=()=>{const sz=$('baSize').value,lo=$('baLo').value,hi=$('ba
  pendingBulk=null;$('baApply').textContent='Apply to columns';save();list();verify();nums();levelsView();scheduleView();say(`Assigned levels to ${pl(n,'column')}.`)};
 $('lvAdd').onclick=()=>{const t=$('lvType').value,raw=$('lvIn').value.trim();if(!raw)return;const f=window.SteelReader?.parseLen(raw)??feet(raw);if(f==null){say(`Type a length like 101'-6".`);return}const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);(ed['~lv']??=[]).push({id,type:t,label:{FTG:'T/FTG',SLAB:'T/SLAB',STEEL:'T/STEEL',FIN:'FIN FLOOR'}[t],ft:f});$('lvIn').value='';save();levelsView();list();verify();nums();scheduleView();say('Level added. Assign it to a column in the steel list.')};
 $('lvs').addEventListener('click',e=>{const d=e.target.dataset;
+ if(d.lved!=null){lvEdit=d.lved;levelsView();return}
  if(d.lvok){ed['~lvk']=ed['~lvk']||{};ed['~lvk'][d.lvok]='confirmed';save();levelsView();list();verify();nums();scheduleView();return}
  if(d.lvno){ed['~lvk']=ed['~lvk']||{};ed['~lvk'][d.lvno]='rejected';save();levelsView();list();verify();nums();scheduleView();return}
  if(d.lvdel){ed['~lv']=(ed['~lv']||[]).filter(l=>l.id!==d.lvdel);save();levelsView();list();verify();nums();scheduleView();return}
  if(d.lvgo!=null){const l=levelModel().find(x=>x.id===d.lvgo),o=l?.occ?.[0];if(!o||!pdf)return;location.hash='drawing';const b=[o.x-40,o.y-24,o.x+40,o.y+24];setTimeout(()=>{pushView();if(pn!==o.page){want=b;openSheet(o.page).catch(()=>say('That sheet could not be drawn.'))}else goBox(b);overlay()},30)}});
+$('lvs').addEventListener('change',e=>{const d=e.target.dataset.lvedit;if(d==null)return;const v=e.target.value.trim(),src=e.target.dataset.lvsrc;
+ if(src==='manual'){const m=(ed['~lv']||[]).find(x=>x.id===d);if(m&&v)m.label=v}
+ else{ed['~lvl']=ed['~lvl']||{};ed['~lvl'][d]=ed['~lvl'][d]||{};if(v)ed['~lvl'][d].label=v;else delete ed['~lvl'][d].label}
+ lvEdit=null;save();levelsView();list();verify();nums();scheduleView()});
 let schScale={loF:0,hiF:12,H:460,pad:34};
 const schY=f=>schScale.pad+(schScale.hiF-f)/(schScale.hiF-schScale.loF)*(schScale.H-2*schScale.pad);
 const schSnap=f=>{const lv=levels();if(!lv.length)return null;let best=lv[0],bd=1e9;for(const l of lv){const dd=Math.abs(l.ft-f);if(dd<bd){bd=dd;best=l}}return best};
