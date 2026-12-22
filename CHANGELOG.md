@@ -1,10 +1,26 @@
 # Changelog
 
-## [Unreleased]
-- Reworked the callout check into an occurrence-level reconciliation view: each detected callout is listed with its sheet, location, member type, quantity and review state, with per-occurrence verify/ignore, filters, progress and a reconciliation CSV export.
-- Kept occurrence counts separate from member quantities; a callout can cover more than one member, and repeated details are not counted as extra physical pieces.
-- Fixed the header summary to always show draft steel totals (weight, beams, columns) when a PDF is open instead of flipping to empty Bluebeam markup totals on non-steel views.
-- Added regression coverage asserting draft quantities and occurrence positions are not silently discarded.
+## v0.3.0 — sheet identity, match-line references and bulk elevation
+
+### Sheet identification and titles
+- Preserve printed sheet identifiers with their punctuation, alphabetic suffix and original casing for display (`S1.0b` stays `S1.0b`), while keeping a separate normalized key for reference resolution.
+- Extract sheet titles from title-block text, rejecting addresses, elevation notes and metadata; fall back to the structural drawing list on the general-notes sheet when the title block is ambiguous, and to the sheet ID alone when uncertain.
+- Allow manual correction of sheet ID and title with persistent state; renaming a sheet re-resolves references against the corrected identity.
+
+### Reference resolution
+- Fix match-line references so full decimal and alphabetic suffixes survive tokenization (`1 / S1.0b`, `1 / S1.0c`), including rotated labels and split text runs, without producing a false `S1` cloud.
+- Resolve references to the destination view when unambiguous and keep a sheet-only fallback otherwise; resolved references stay clickable and navigate to the correct sheet and view.
+
+### Callout reconciliation
+- Rework the callout check into an occurrence-level reconciliation view: each detected callout is listed with its sheet, location, member type, quantity and review state, with per-occurrence verify/ignore, filters, progress and a reconciliation CSV export.
+- Keep occurrence counts separate from member quantities, and always show draft steel totals in the header when a PDF is open instead of empty Bluebeam markup totals.
+
+### Columns
+- Complete bulk lower/upper elevation assignment for columns, applied per-size or across all columns, with the same calculated-height provenance as individual assignment.
+
+### Known limitations
+- Rotated split text runs are reassembled by proximity; unusual multi-run glyph splitting may still need manual correction.
+- Sheet identity is still heuristically extracted; duplicate IDs are flagged rather than silently linked.
 
 ## v0.2.0 — view references and HSS column recognition
 

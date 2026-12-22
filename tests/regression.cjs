@@ -127,6 +127,67 @@ test('standalone view on a rotated page resolves',async()=>{
  const link=result.steel.nav.links.find(l=>l.n==='3'&&l.k==='S2.0');
  assert.ok(link,'link exists');assert.equal(link.bad,'');assert.equal(link.to,2);
 });
+// ---- sheet identity, titles, match-line references (issues #3 & #5) ----
+test('sheet id preserves case, punctuation and suffix for display',()=>{
+ assert.equal(S.sheetId('[19] S1.0b-Layout1'),'S1.0b');
+ assert.equal(S.sheetId('S2.0'),'S2.0');
+ assert.equal(S.sheetId('s1.0c'),'s1.0c');
+ assert.equal(S.sheetId('Page 2'),null);
+ assert.equal(S.skey('S1.0b'),'S1.0B');
+ assert.equal(S.skey('s1.0c'),'S1.0C');
+});
+async function matchDoc(){const d=await pdfLib.PDFDocument.create();const font=await d.embedFont(pdfLib.StandardFonts.Helvetica);
+ const put=(p,t,x,y,s=12,o={})=>p.drawText(t,{x,y,size:s,font,...o});
+ const p1=d.addPage([1000,800]);put(p1,'S1.0a',850,45,24);put(p1,'1 / S1.0b',300,420,14,{rotate:pdfLib.degrees(90)});put(p1,'1 / S1.0c',360,420,14,{rotate:pdfLib.degrees(90)});
+ const p2=d.addPage([1000,800]);put(p2,'S1.0b',850,45,24);circle(p2,300,520,14);put(p2,'1',294,512,14);put(p2,'Building Section',330,512,13);
+ const p3=d.addPage([1000,800]);put(p3,'S1.0c',850,45,24);circle(p3,300,520,14);put(p3,'1',294,512,14);put(p3,'Wall Section',330,512,13);
+ const bytes=await d.save();const doc=await pdfjs.getDocument({data:bytes,isEvalSupported:false,verbosity:0}).promise,pages=[];
+ for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);const r=await S.readPage(page,pdfjs.OPS);pages.push({...r,n,name:['S1.0a','S1.0b','S1.0c'][n-1]})}
+ await doc.destroy();return S.build(pages)}
+test('rotated match-line reference resolves full decimal suffix',async()=>{
+ const result=await matchDoc();
+ const b=result.steel.nav.links.find(l=>l.n==='1'&&l.k==='S1.0B');
+ assert.ok(b,'1/S1.0b link exists');assert.equal(b.bad,'');assert.equal(b.to,2);
+ const c=result.steel.nav.links.find(l=>l.n==='1'&&l.k==='S1.0C');
+ assert.ok(c,'1/S1.0c link exists');assert.equal(c.bad,'');assert.equal(c.to,3);
+ assert.ok(!result.steel.nav.links.some(l=>l.k==='S1'),'no truncated S1 reference');
+});
+test('missing decimal-suffix target is flagged not in set',async()=>{
+ const result=await navDoc([
+  {name:'S1.0a',draw:(p,put)=>{put(p,'S1.0a',850,45,24);put(p,'2 / S1.0x',300,400,16);}},
+  {name:'S1.0b',draw:(p,put)=>{put(p,'S1.0b',850,45,24);}},
+ ]);
+ const l=result.steel.nav.links.find(x=>x.n==='2');
+ assert.ok(l,'link exists');assert.equal(l.bad,'sheet');
+});
+test('rotated self-referencing view callout resolves to its own sheet',async()=>{
+ const d=await pdfLib.PDFDocument.create();const font=await d.embedFont(pdfLib.StandardFonts.Helvetica);
+ const p=d.addPage([1000,800]);const put=(t,x,y,s=12,o={})=>p.drawText(t,{x,y,size:s,font,...o});
+ put('S1.0b',850,45,24);
+ put('1 / S1.0b',120,300,14,{rotate:pdfLib.degrees(90)}); // rotated match-line self reference
+ circle(p,200,120,14);put('1',194,112,14);put('Partial Lower Level Plan',230,112,14); // view 1 bottom-left
+ const bytes=await d.save();const doc=await pdfjs.getDocument({data:bytes,isEvalSupported:false,verbosity:0}).promise;
+ const page=await doc.getPage(1);const r=await S.readPage(page,pdfjs.OPS);await doc.destroy();
+ const result=S.build([{...r,n:1,name:'S1.0b'}]);
+ const link=result.steel.nav.links.find(l=>l.n==='1'&&l.k==='S1.0B');
+ assert.ok(link,'self-reference link exists');assert.equal(link.bad,'');assert.equal(link.to,1);assert.ok(link.at,'has destination view box');
+});
+test('sheet title rejects address and elevation notes',async()=>{
+ const result=await navDoc([
+  {name:'S3.1',draw:(p,put)=>{put(p,'S3.1',850,45,24);put(p,'Mettawa, IL 60048',810,70,12);put(p,'T/FF SECOND FLR',810,90,12);put(p,'FOUNDATION PLAN',740,120,20);}},
+ ]);
+ assert.equal(result.steel.nav.sheets[0].title,'FOUNDATION PLAN');
+});
+test('drawing list on general notes corroborates sheet titles',async()=>{
+ const result=await navDoc([
+  {name:'G0.1',draw:(p,put)=>{put(p,'G0.1',850,45,24);put(p,'S1.0b FOUNDATION PLAN',120,600,12);put(p,'S1.0c FIRST FLOOR FRAMING PLAN',120,570,12);}},
+  {name:'S1.0b',draw:(p,put)=>{put(p,'S1.0b',850,45,24);}},
+  {name:'S1.0c',draw:(p,put)=>{put(p,'S1.0c',850,45,24);}},
+ ]);
+ const sheets=result.steel.nav.sheets;
+ assert.equal(sheets.find(s=>s.s==='S1.0b').title,'FOUNDATION PLAN');
+ assert.equal(sheets.find(s=>s.s==='S1.0c').title,'FIRST FLOOR FRAMING PLAN');
+});
 // ---- column symbols, elevations, levels (issue #2) ----
 test('signed architectural lengths parse',()=>{
  assert.equal(S.parseLen('3\'-6"'),3.5);
