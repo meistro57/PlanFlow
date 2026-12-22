@@ -1,48 +1,112 @@
-# PlanFlow
-**Structural plan intelligence**
+<p align="center">
+  <img src="docs/planflow-logo.png" alt="PlanFlow — Structural plan intelligence" width="900">
+</p>
 
-A browser-based drafting and verification workspace for CAD-generated architectural
-and structural PDFs. Part of the Flow family of steel detailing tools.
+<h1 align="center">PlanFlow</h1>
+<p align="center"><strong>From drawings to decisions, without losing sight of the plan.</strong></p>
+<p align="center">
+  <a href="CHANGELOG.md"><img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-0C769D?style=flat-square"></a>
+  <img alt="Browser-based" src="https://img.shields.io/badge/platform-browser-334155?style=flat-square">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-E7AA45?style=flat-square"></a>
+  <a href="https://github.com/meistro57/FlowCore"><img alt="Flow family" src="https://img.shields.io/badge/ecosystem-FlowCore-0C769D?style=flat-square"></a>
+</p>
+<p align="center"><a href="#quick-start">Quick start</a> · <a href="#workspaces">Workspaces</a> · <a href="#review-before-use">Review before use</a> · <a href="https://github.com/meistro57/PlanFlow/issues">Issues</a></p>
 
-## Run locally
+---
 
-No build step or package installation is required. In this folder:
+## Read the drawings. Keep the evidence.
 
-```sh
-python3 -m http.server 8080
+PlanFlow is a browser-based structural drawing review and takeoff workspace for **steel detailers, estimators and fabricators**. It reads CAD-generated architectural and structural PDFs, surfaces steel callouts and reference information, and turns them into structured, editable draft quantities.
+
+Instead of treating every extracted value as a fact, PlanFlow brings uncertain matches, missing sizes, unresolved references and incomplete member measurements into a verification queue where a human can review them against the source drawing.
+
+It is part of the [Flow product family](https://github.com/meistro57/FlowCore), and currently runs as a standalone application.
+
+## Workspaces
+
+| Structural plans | Shop drawing combiner |
+| --- | --- |
+| [`index.html`](index.html) | [`combine.html`](combine.html) |
+| Read architectural and structural CAD PDFs, search drawing text, review steel sizes, edit draft quantities and check measurements. | Combine multiple Advance Steel shop drawings into a single bookmarked PDF or export separate PDFs. |
+| Navigate sheets and references, import Bluebeam markup-summary XML and flag conflicts or gaps. | Extract parts tables; aggregate materials by size and grade; review duplicate or warning candidates and apply user-entered estimating rates. |
+| Export takeoff CSVs and annotated or clouded PDFs. | Export material and individual parts CSVs, optionally add a summary page and selected drawing stamps. |
+
+### From plan to takeoff
+
+| Stage | What you do |
+| --- | --- |
+| **01 · Open** | Load a CAD-generated PDF or Bluebeam XML markup summary. |
+| **02 · Read** | Inspect detected callouts, sheets, structural members, drawing text and reference candidates. |
+| **03 · Verify** | Resolve missing lengths, sizes, quantities and references in the queue. Review the originating drawing and adjust values. |
+| **04 · Export** | Download draft quantities as CSV or a marked-up PDF retaining the review trail. |
+
+### Built for the way steel work actually happens
+
+- **Steel list:** recognize common W and HSS section callouts, including spaced designations and CAD multiplication glyphs.
+- **Drawing viewer:** pan, zoom, navigate sheets and jump to verification clouds.
+- **Verification queue:** filter issues by sheet or type, correct missing sizes, and mark items reviewed or reopen them.
+- **Markup checks:** compare drawing callouts with imported Bluebeam markup summaries.
+- **PDF output:** generate review clouds, highlights, bookmarks, page labels and resolved links; preserve unselected annotation categories.
+- **Shop-drawing workflow:** order drawings, extract parts lists, aggregate material, and combine reviewed drawings.
+
+## Quick start
+
+No build step, package installation or application server is required. Clone the repository and serve its files over HTTP:
+
+```bash
+git clone https://github.com/meistro57/PlanFlow.git
+cd PlanFlow
+python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open http://localhost:8080 in a browser. Do not double-click the HTML file.
-The two pages can also be served by a static web host.
+Open **[http://localhost:8080](http://localhost:8080)** for structural plans, or **[http://localhost:8080/combine.html](http://localhost:8080/combine.html)** for the shop-drawing workspace.
 
-- `index.html` — plan reading, draft steel quantities, drawing navigation, verification,
-  Bluebeam XML imports, CSV exports and annotated PDF output.
-- `combine.html` — Advance Steel shop drawing combination and parts table extraction.
+> Serve the folder using a local web server rather than double-clicking the HTML files. It can also be deployed to a static web host. The app does not include authentication.
 
-PDF processing is performed in the browser. The existing interface can retain a local
-copy and edits in browser storage. Do not commit client drawings or markup exports.
+### Local drawing processing
 
-## Review policy
+PDF processing uses bundled PDF.js and pdf-lib libraries in the browser; the application does not upload the selected drawings. Browser storage can retain a local PDF copy, edits and review state. Use **Clear drawing** when appropriate, particularly on shared devices, and never commit customer drawings or markup exports.
 
-The extracted quantities and lengths are drafts, not verified fabrication quantities.
-A section callout does not establish column height, exact member count, or cut length.
-Detail-only sizes start with zero quantity until a reviewer supplies a count.
-Check sheet scale, existing/new steel, repeated plans, conflicts, unresolved references,
-actual member extents, and weight data against the design documents before relying on outputs.
+The pages currently request Google Fonts, so the interface may make an external font request; the drawing processing does not depend on a remote service.
 
-## Tests
+## Review before use
 
-Node.js 18+:
+> [!IMPORTANT]
+> PlanFlow v0.1.0 is a development-stage review aid, **not an authoritative takeoff, engineering check or fabrication release system**. Extracted quantities and dimensions are drafts until reviewed against the issued drawings.
 
-```sh
+- A section callout alone does not establish exact piece count, column height or cut length.
+- Detail-only callouts begin at zero pieces until a reviewer confirms the count.
+- Geometry association, title extraction, sheet labels, scale detection and repeated-plan detection are heuristic.
+- Review existing versus new steel, duplicate sheets, plan extents, member lengths, grade, weights and potential conflicts.
+- Use CAD-generated PDFs with selectable text. Scanned/image-only PDFs, OCR and per-view scale calibration are not supported as reliable workflows in this version.
+
+## Development
+
+| File | Role |
+| --- | --- |
+| `index.html` | Structural plan review interface |
+| `steel.js` | Drawing parsing, section callouts and extraction logic |
+| `cloud.js` | PDF annotation, navigation and markup output |
+| `combine.html` | Shop drawing combination and estimating interface |
+| `shop.js` | Shop drawing and parts-table extraction |
+| `tests/regression.cjs` | Regression checks using synthetic PDF fixtures |
+
+Run the regression suite using Node.js 18 or later:
+
+```bash
 node --test tests/regression.cjs
 ```
 
-Tests generate a small synthetic PDF; they do not contain real customer drawings.
-Full production drawing validation and interactive browser testing are still required.
+The initial package includes tests for PDF extraction, quantity defaults, parsing and annotation replacement. Interactive browser testing and validation against production drawing sets are still needed. See the [changelog](CHANGELOG.md) for current limitations.
 
-## Repository notes
+## The Flow family
 
-Suggested repository: `meistro57/PlanFlow`. The original archive is unchanged.
-Choose a project license before publishing; third-party PDF.js and pdf-lib bundles
-retain their existing notices (see original README.txt).
+PlanFlow is a dedicated drawing-intelligence workspace within the growing [FlowCore product ecosystem](https://github.com/meistro57/FlowCore). The applications are complementary; PlanFlow is currently standalone rather than a verified FlowCore runtime integration.
+
+[Explore the Flow family →](https://github.com/meistro57/FlowCore) · [Report an issue or propose a feature →](https://github.com/meistro57/PlanFlow/issues)
+
+## License
+
+[MIT](LICENSE). The bundled PDF.js and pdf-lib libraries retain their own third-party license notices; see [README.txt](README.txt) for original dependency information.
+
+<p align="center"><strong>PlanFlow</strong> · Built for the people who turn drawings into steel.</p>
