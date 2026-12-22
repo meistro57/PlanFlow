@@ -5,7 +5,7 @@
 <h1 align="center">PlanFlow</h1>
 <p align="center"><strong>From drawings to decisions, without losing sight of the plan.</strong></p>
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-0C769D?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-0C769D?style=flat-square"></a>
   <img alt="Browser-based" src="https://img.shields.io/badge/platform-browser-334155?style=flat-square">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-E7AA45?style=flat-square"></a>
   <a href="https://github.com/meistro57/FlowCore"><img alt="Flow family" src="https://img.shields.io/badge/ecosystem-FlowCore-0C769D?style=flat-square"></a>
@@ -46,6 +46,8 @@ It is part of the [Flow product family](https://github.com/meistro57/FlowCore), 
 - **Drawing viewer:** pan, zoom, navigate sheets and jump to verification clouds.
 - **Verification queue:** filter issues by sheet or type, correct missing sizes, and mark items reviewed or reopen them.
 - **Column heights:** estimate rough column heights from nearby elevation levels with evidence, click-through and ambiguity flags; proposals are level differences, never fabrication cut lengths.
+- **Level manager:** review, confirm or reject extracted elevation candidates, keep duplicate occurrences, and assign levels to columns individually or in bulk.
+- **Column schedule:** a graphical span schedule with a vertical level axis, draggable lower/upper endpoints and stable column marks, synced with the steel list and weights.
 - **Markup checks:** compare drawing callouts with imported Bluebeam markup summaries.
 - **PDF output:** generate review clouds, highlights, bookmarks, page labels and resolved links; preserve unselected annotation categories.
 - **Shop-drawing workflow:** order drawings, extract parts lists, aggregate material, and combine reviewed drawings.
@@ -75,7 +77,7 @@ The pages currently request Google Fonts, so the interface may make an external 
 ## Review before use
 
 > [!IMPORTANT]
-> PlanFlow v0.4.0 is a development-stage review aid, **not an authoritative takeoff, engineering check or fabrication release system**. Extracted quantities and dimensions are drafts until reviewed against the issued drawings.
+> PlanFlow v0.5.0 is a development-stage review aid, **not an authoritative takeoff, engineering check or fabrication release system**. Extracted quantities and dimensions are drafts until reviewed against the issued drawings.
 
 - A section callout alone does not establish exact piece count, column height or cut length.
 - Detail-only callouts begin at zero pieces until a reviewer confirms the count.

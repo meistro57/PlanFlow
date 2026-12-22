@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.5.0 — level manager, column schedule and interface polish
+
+### Level manager (issue #7)
+- Reject general-note dimensions (widths, thicknesses, minimum depths, bearing) as elevation candidates, so only explicit or evidence-backed elevations are extracted.
+- Keep negative elevation signs (a leading minus is no longer absorbed into the label), and parse explicit `+`/`-` values.
+- Group duplicate elevations while retaining every source occurrence, and separate raw candidates from confirmed project levels and rejected candidates.
+- Review levels with confirm / reject / restore, manual entries, click-to-zoom evidence, confidence and per-size or all-column bulk assignment with a confirm step. Unconfirmed candidates do not drive quantities.
+
+### Column schedule (issue #8)
+- Assign stable preliminary column marks (`C1`, `C2`, …) and show them as tags on the drawing.
+- Add a graphical column schedule with a proportional vertical level axis and per-column tracks, with draggable lower/upper endpoints that snap to confirmed levels.
+- Sync the schedule with the steel list and calculated weights, keep unassigned columns in a separate lane, and export a schedule CSV with provenance.
+
+### Interface polish (issue #9)
+- Open GitHub Issues in a new tab.
+- Show the changelog in an in-app flyout.
+
+### Future interoperability
+- Elevation and column data now carry persistent identities, source evidence and provenance, laying groundwork for later XYZ geometry export and Dynamo / Advance Steel integration (not implemented yet).
+
 ## v0.4.0 — cross-sheet elevation intelligence and column height proposals
 
 ### Elevation extraction

@@ -290,3 +290,28 @@ test('extracted levels retain source sheet, page, datum and original text',async
  const l=r.levels.find(l=>l.type==='FTG');
  assert.ok(l,'footing level extracted');assert.equal(l.sheet,'S3.2');assert.equal(l.page,1);assert.equal(l.datum,'A');assert.ok(/100'-0/.test(l.txt),'original text retained');
 });
+// ---- level manager (issue #7) ----
+test('general-note dimensions are not elevations',()=>{
+ assert.equal(S.elevations('MINIMUM FOOTING BEARING 4\'-0"').length,0);
+ assert.equal(S.elevations('SLAB STRIP WIDTH 15\'-0"').length,0);
+ assert.equal(S.elevations('THICKENED SLAB 1\'-0"').length,0);
+ assert.equal(S.elevations('T/FTG 101\'-6"').length,1,'real elevation still extracted');
+});
+test('negative footing elevation keeps its sign',()=>{
+ const e=S.elevations('T/FTG -4\'-0"')[0];
+ assert.ok(e,'level extracted');assert.equal(e.type,'FTG');assert.equal(e.ft,-4);
+ assert.equal(S.elevations('T/STEEL -3\'-6"')[0].ft,-3.5);
+});
+test('duplicate elevations group with every source occurrence',async()=>{
+ const result=await navDoc([
+  {name:'S1.0',draw:(p,put)=>{put(p,'S1.0',850,45,24);put(p,'T/FTG 101\'-6"',200,600,12);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);put(p,'T/FTG 101\'-6"',200,600,12);}},
+ ]);
+ const g=result.levelGroups.find(x=>x.type==='FTG');
+ assert.ok(g,'group exists');assert.equal(g.n,2,'two occurrences retained');assert.equal(g.sheets.length,2,'two source sheets');
+});
+test('columns receive stable preliminary marks',async()=>{
+ const r=await colPage((p,put)=>{put('HSS6X5X5/16 COLUMN',200,500,16);put('HSS4X4X1/4 COLUMN',200,300,16);});
+ const cols=r.steel.rows.filter(x=>x.kind==='col');
+ assert.equal(cols.length,2);assert.equal(cols[0].mark,'C1');assert.equal(cols[1].mark,'C2');
+});

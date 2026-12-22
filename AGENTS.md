@@ -64,7 +64,7 @@ This is what lets `tests/regression.cjs` `require()` them in Node. **Do not use 
 3. `load(d)` stores the model in the module-level `D`; user edits live in `ed`, keyed per-row, and are persisted to `localStorage`.
 4. `draw()` re-renders all views; `checks()` builds the verification queue; `make()`/`cpdf` call `VerifyClouds.write(...)` to emit the annotated PDF.
 
-The model shape from `SteelReader.build()` is `{ n, mine, text, levels, index, steel: { nav, marks, sheets, rows, bp } }`. `nav` holds sheet/view structure and links (each link has a `bad` flag: `''` resolved, `'sheet'` missing target sheet, `'view'` unrecognized view, `'amb'` ambiguous); `rows` are the draft quantities (each `row.at[]` is an occurrence position); `marks` are the per-callout annotations to draw; `levels` are extracted elevation candidates (each carries `type`/`label`/`ft`/`txt`/`datum`/`sub` plus `sheet`/`page`/`x`/`y`/`view` evidence); `index` is the structural drawing-list index (sheet id + title pairs) used to corroborate titles. Column rows may also carry a `prop` (an evidence-based lower/upper level proposal with `lower`/`upper`/`diff`/`conf`/`amb`/`evidence`).
+The model shape from `SteelReader.build()` is `{ n, mine, text, levels, levelGroups, index, steel: { nav, marks, sheets, rows, bp } }`. `nav` holds sheet/view structure and links (each link has a `bad` flag: `''` resolved, `'sheet'` missing target sheet, `'view'` unrecognized view, `'amb'` ambiguous); `rows` are the draft quantities (each `row.at[]` is an occurrence position); `marks` are the per-callout annotations to draw; `levels` are extracted elevation candidates (each carries `type`/`label`/`ft`/`txt`/`datum`/`sub` plus `sheet`/`page`/`x`/`y`/`view`/`conf` evidence); `levelGroups` groups duplicate elevations by rounded value, retaining every occurrence; `index` is the structural drawing-list index (sheet id + title pairs) used to corroborate titles. Column rows carry a stable `mark` (`C1`, `C2`, …) and may carry a `prop` (an evidence-based lower/upper level proposal with `lower`/`upper`/`diff`/`conf`/`amb`/`evidence`).
 
 ### Sheet identity (case vs. lookup)
 
@@ -86,6 +86,12 @@ The model shape from `SteelReader.build()` is `{ n, mine, text, levels, index, s
 - `index.html`: edits in `localStorage` under `takeoff:<docName>`; the last-opened PDF blob in IndexedDB `steel-reader` / object store `f`; markup options under `marked:opts`.
 - `combine.html`: `localStorage` under `shop-combiner2`.
 - All persistence is wrapped in `try/catch` (may be blocked in private browsing).
+
+### Level and column state (index.html)
+
+- Manual levels live in `ed['~lv']`; extracted levels are confirmed/rejected via `ed['~lvk']` keyed by `Math.round(ft*48)/48 + '|' + type + '|' + datum`; renames/type/datum overrides live in `ed['~lvl']`.
+- The UI helper `levelModel()` returns every level (candidates, confirmed, rejected, manual) with source occurrences; `levels()` returns only confirmed + manual levels, which is what the lower/upper selects, bulk assign and schedule use, so unconfirmed candidates never drive quantities.
+- Column assignments persist as `ed[rowKey].lo` / `.hi` / `.ded`; the graphical `#schedule` view drags endpoints and snaps to `levels()`.
 
 ## Non-obvious conventions and gotchas
 
