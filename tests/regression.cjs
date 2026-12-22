@@ -61,3 +61,69 @@ test('detail-only callouts have zero draft quantity',async()=>{
  assert.ok(result.steel.rows.every(r=>r.ref&&r.q===0));
  await doc.destroy();
 });
+// ---- nav / standalone view title detection (issue #1) ----
+async function navDoc(specs){const d=await pdfLib.PDFDocument.create();const font=await d.embedFont(pdfLib.StandardFonts.Helvetica);
+ const put=(p,t,x,y,s=12)=>p.drawText(t,{x,y,size:s,font});
+ for(const s of specs){const p=d.addPage([1000,800]);if(s.rotate)p.setRotation(pdfLib.degrees(s.rotate));s.draw(p,put)}
+ const bytes=await d.save(),doc=await pdfjs.getDocument({data:bytes,isEvalSupported:false,verbosity:0}).promise,pages=[];
+ for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);const r=await S.readPage(page,pdfjs.OPS);pages.push({...r,n,name:specs[n-1].name})}
+ await doc.destroy();return S.build(pages)}
+const circle=(p,x,y,r)=>p.drawEllipse({x,y,xScale:r,yScale:r,borderColor:pdfLib.rgb(0,0,0),borderWidth:1});
+test('standalone numbered view title resolves a detail reference',async()=>{
+ const result=await navDoc([
+  {name:'S1.0B',draw:(p,put)=>{put(p,'S1.0B',850,45,24);put(p,'3/S2.0',300,400,16);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);circle(p,300,520,16);put(p,'3',293,512,16);put(p,'Building Section @ Living Room',340,512,14);put(p,'1/4" = 1\'-0"',300,470,12);}},
+ ]);
+ const link=result.steel.nav.links.find(l=>l.n==='3'&&l.k==='S2.0');
+ assert.ok(link,'link 3/S2.0 exists');assert.equal(link.bad,'');assert.equal(link.to,2);assert.ok(link.at&&link.at.length===4,'has a view box');
+ const s2=result.steel.nav.sheets.find(s=>s.s==='S2.0');
+ assert.ok(s2.views.some(v=>v.n==='3'&&/Building Section/.test(v.title)),'standalone view 3 recorded');
+});
+test('paired view title convention still resolves',async()=>{
+ const result=await navDoc([
+  {name:'S1.0B',draw:(p,put)=>{put(p,'S1.0B',850,45,24);put(p,'4/S2.0',300,400,16);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);put(p,'4',600,560,16);put(p,'S2.0',600,520,16);put(p,'Details',660,540,16);}},
+ ]);
+ const link=result.steel.nav.links.find(l=>l.n==='4'&&l.k==='S2.0');
+ assert.ok(link,'link 4/S2.0 exists');assert.equal(link.bad,'');
+});
+test('missing target sheet is flagged not in set',async()=>{
+ const result=await navDoc([
+  {name:'S1.0B',draw:(p,put)=>{put(p,'S1.0B',850,45,24);put(p,'3/S9.9',300,400,16);}},
+ ]);
+ assert.equal(result.steel.nav.links.find(l=>l.n==='3').bad,'sheet');
+});
+test('ambiguous view number is flagged unresolved',async()=>{
+ const result=await navDoc([
+  {name:'S1.0B',draw:(p,put)=>{put(p,'S1.0B',850,45,24);put(p,'3/S2.0',300,400,16);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);
+   circle(p,300,520,16);put(p,'3',293,512,16);put(p,'Building Section A',340,512,14);
+   circle(p,300,400,16);put(p,'3',293,392,16);put(p,'Building Section B',340,392,14);}},
+ ]);
+ assert.equal(result.steel.nav.links.find(l=>l.n==='3'&&l.k==='S2.0').bad,'amb');
+});
+test('grid bubble without title text is not a view',async()=>{
+ const result=await navDoc([
+  {name:'S1.0B',draw:(p,put)=>{put(p,'S1.0B',850,45,24);put(p,'5/S2.0',300,400,16);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);circle(p,80,60,12);put(p,'5',75,54,12);}},
+ ]);
+ const s2=result.steel.nav.sheets.find(s=>s.s==='S2.0');
+ assert.ok(!s2.views.some(v=>v.n==='5'),'grid bubble is not a view');
+ assert.equal(result.steel.nav.links.find(l=>l.n==='5').bad,'view');
+});
+test('duplicate sheet id is flagged ambiguous',async()=>{
+ const result=await navDoc([
+  {name:'S1.0B',draw:(p,put)=>{put(p,'S1.0B',850,45,24);put(p,'3/S2.0',300,400,16);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);circle(p,300,520,16);put(p,'3',293,512,16);put(p,'Building Section',340,512,14);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);}},
+ ]);
+ assert.equal(result.steel.nav.links.find(l=>l.n==='3'&&l.k==='S2.0').bad,'amb');
+});
+test('standalone view on a rotated page resolves',async()=>{
+ const result=await navDoc([
+  {name:'S1.0B',draw:(p,put)=>{put(p,'S1.0B',850,45,24);put(p,'3/S2.0',300,400,16);}},
+  {name:'S2.0',rotate:90,draw:(p,put)=>{put(p,'S2.0',850,45,24);circle(p,300,520,16);put(p,'3',293,512,16);put(p,'Building Section @ Living Room',340,512,14);}},
+ ]);
+ const link=result.steel.nav.links.find(l=>l.n==='3'&&l.k==='S2.0');
+ assert.ok(link,'link exists');assert.equal(link.bad,'');assert.equal(link.to,2);
+});

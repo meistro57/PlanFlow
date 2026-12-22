@@ -160,11 +160,14 @@ function checks(){
   else if(r.guess&&!r.conf&&!ed[rk(r)]?.f)add('guess',r,a,`${r.size}: ${L(r.f)}?`,`${r.size}, ${L(r.f)} is a guess`,'Matched to the nearest open beam line, which is not right beside the callout. Confirm the size and length.',i);
   else if(r.kind==='col'&&(lbft(rsz(r))==null||rf(r)==null))for(const a of r.at)add('col',r,a,`${r.size.replace(/ COLUMN$/,'')} COL: CHECK`,`${r.size.replace(/ COLUMN$/,'')} column, size or height incomplete`,'Confirm the section, height and actual number of columns.')});
  for(const b of D.steel.bp||[])if(on(b.s))add('bp',b,b,'BP: SIZE?','Bearing plate with no size','The callout just says BP. Look for a plate detail or a note that covers it.');
- for(const l of D.steel.nav?.links||[])if(l.bad){const b=l.box,r={s:l.s,page:l.page,size:l.n+'/'+l.toS};add('ref',r,{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,b:[(b[2]-b[0])/2,(b[3]-b[1])/2]},`${l.n}/${l.toS}: NOT FOUND`,l.bad==='sheet'?`Points to ${l.toS}, which is not in this set`:`Points to ${l.n}/${l.toS}, and ${l.toS} has no view ${l.n}`,'The reference may have the wrong number, or the detail moved or was left out.')}
+ for(const l of D.steel.nav?.links||[])if(l.bad){const b=l.box,r={s:l.s,page:l.page,size:l.n+'/'+l.toS},amb=l.bad==='amb',sheet=l.bad==='sheet';
+  add('ref',r,{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,b:[(b[2]-b[0])/2,(b[3]-b[1])/2]},`${l.n}/${l.toS}: ${amb?'UNRESOLVED':sheet?'NOT IN SET':'VIEW UNRESOLVED'}`,
+   sheet?`Points to ${l.toS}, which is not in this set`:amb?`Points to ${l.n}/${l.toS}, but more than one target matches`:`Points to ${l.n}/${l.toS}, but view ${l.n} was not recognized on ${l.toS}`,
+   sheet?'The reference may have the wrong sheet number, or that sheet was left out of this set.':amb?'More than one sheet or view matches this reference. Check which one is intended.':'The view may not have been recognized from its title. Check the destination sheet.')}
  const rank=s=>order(s);o.sort((a,b)=>rank(a.s)-rank(b.s)||a.s.localeCompare(b.s)||['conf','ref','line','guess','size','len','place','col','bp'].indexOf(a.k)-['conf','ref','line','guess','size','len','place','col','bp'].indexOf(b.k));
  o.forEach((c,i)=>{c.no=i+1;c.ok=!!ed[c.id]});return o;
 }
-const SUBJ={ref:'VERIFY - Bad reference',conf:'VERIFY - Conflict',line:'VERIFY - No size',guess:'VERIFY - Guess',size:'VERIFY - No size',len:'VERIFY - No length',place:'VERIFY - Location',col:'VERIFY - Column wall',bp:'VERIFY - Plate size'};
+const SUBJ={ref:'VERIFY - Reference',conf:'VERIFY - Conflict',line:'VERIFY - No size',guess:'VERIFY - Guess',size:'VERIFY - No size',len:'VERIFY - No length',place:'VERIFY - Location',col:'VERIFY - Column wall',bp:'VERIFY - Plate size'};
 let C=[];const ASK=c=>['line','size','conf'].includes(c.k);
 function verify(){
  C=checks();const left=C.filter(c=>!c.ok).length;$('nv').hidden=$('nd').hidden=$('nm').hidden=!D.steel;$('nv').textContent=D.steel?`To verify (${left})`:'To verify';if(!D.steel)return;
