@@ -198,7 +198,8 @@ test('signed architectural lengths parse',()=>{
  assert.equal(S.parseLen('garbage'),null);
 });
 test('elevation labels and types parse',()=>{
- assert.deepEqual(S.elevations('T/FTG 101\'-6"')[0],{type:'FTG',label:'T/FTG',ft:101.5,txt:'T/FTG 101\'-6"'});
+ const e0=S.elevations('T/FTG 101\'-6"')[0];
+ assert.equal(e0.type,'FTG');assert.equal(e0.label,'T/FTG');assert.equal(e0.ft,101.5);
  assert.equal(S.elevations('T/SLAB 104\'-0 1/2"')[0].type,'SLAB');
  assert.equal(S.elevations('FIN FLOOR 105\'-6"')[0].type,'FIN');
  assert.equal(S.elevations('T/STEEL 109\'-0"')[0].type,'STEEL');
@@ -243,4 +244,49 @@ test('draft rows keep occurrence positions and non-zero quantities',async()=>{
  const col=result.steel.rows.find(x=>x.kind==='col');
  assert.ok(col,'draft column row exists');assert.ok(col.q>=1,'draft quantity is not zeroed');assert.ok(col.at.length>=1,'occurrence position recorded');
  await doc.destroy();
+});
+// ---- cross-sheet elevation intelligence (issue #6) ----
+test('signed elevations parse with explicit plus and EL prefix',()=>{
+ assert.equal(S.parseLen('+9\'-10"'),9+10/12);
+ assert.equal(S.parseLen('-4\'-11"'),-(4+11/12));
+ const a=S.elevations('T/FF SECOND FLR EL +9\'-10"')[0];
+ assert.equal(a.type,'FIN');assert.ok(Math.abs(a.ft-(9+10/12))<1e-9);
+ const b=S.elevations('T/FF FOUR SEASON ROOM EL -4\'-11"')[0];
+ assert.equal(b.type,'FIN');assert.ok(Math.abs(b.ft+(4+11/12))<1e-9);
+});
+async function elevPage(draw){const d=await pdfLib.PDFDocument.create();const font=await d.embedFont(pdfLib.StandardFonts.Helvetica);
+ const p=d.addPage([1000,800]);const put=(t,x,y,s=12)=>p.drawText(t,{x,y,size:s,font});
+ put('S3.2',850,45,24);draw(p,put);
+ const bytes=await d.save();const doc=await pdfjs.getDocument({data:bytes,isEvalSupported:false,verbosity:0}).promise;
+ const page=await doc.getPage(1);const r=await S.readPage(page,pdfjs.OPS);await doc.destroy();
+ return S.build([{...r,n:1,name:'S3.2'}])}
+test('14\'-9" example: column height proposal from two nearby finished-floor levels',async()=>{
+ const r=await elevPage((p,put)=>{put('HSS5X5X3/8 COLUMN',200,500,14);put('T/FF SECOND FLR EL +9\'-10"',200,560,12);put('T/FF FOUR SEASON ROOM EL -4\'-11"',200,470,12);});
+ const row=r.steel.rows.find(x=>x.size==='HSS5X5X3/8');
+ assert.ok(row,'column row exists');assert.equal(row.kind,'col');assert.ok(row.prop,'proposal exists');
+ assert.equal(row.prop.conf,'high');assert.equal(row.prop.amb,false);
+ assert.ok(Math.abs(row.prop.lower.ft+(4+11/12))<1e-9,'lower is -4\'-11"');
+ assert.ok(Math.abs(row.prop.upper.ft-(9+10/12))<1e-9,'upper is +9\'-10"');
+ assert.ok(Math.abs(row.prop.diff-14.75)<1e-9,'difference is 14\'-9"');
+ assert.equal(row.prop.evidence.length,2,'two distinct evidence levels');
+});
+test('three nearby levels make an ambiguous proposal',async()=>{
+ const r=await elevPage((p,put)=>{put('HSS5X5X3/8 COLUMN',200,500,14);put('T/FF A EL +9\'-10"',200,560,12);put('T/FF B EL -4\'-11"',200,470,12);put('T/FF C EL +2\'-0"',200,520,12);});
+ const row=r.steel.rows.find(x=>x.size==='HSS5X5X3/8');
+ assert.ok(row.prop,'proposal exists');assert.equal(row.prop.conf,'low');assert.equal(row.prop.amb,true);
+});
+test('different datums are flagged ambiguous',async()=>{
+ const r=await elevPage((p,put)=>{put('HSS5X5X3/8 COLUMN',200,500,14);put('DATUM A T/FF EL +9\'-10"',200,560,12);put('DATUM B T/FF EL -4\'-11"',200,470,12);});
+ const row=r.steel.rows.find(x=>x.size==='HSS5X5X3/8');
+ assert.ok(row.prop,'proposal exists');assert.equal(row.prop.amb,true);assert.ok(row.prop.datums.includes('A')&&row.prop.datums.includes('B'),'both datums retained');
+});
+test('multiline elevation label inherits the value on the line below',async()=>{
+ const r=await elevPage((p,put)=>{put('T/FF SECOND FLR',200,560,12);put('EL +9\'-10"',200,530,12);});
+ const lv=r.levels.filter(l=>l.type);
+ assert.ok(lv.some(l=>l.type==='FIN'&&Math.abs(l.ft-(9+10/12))<1e-9),'multiline level extracted');
+});
+test('extracted levels retain source sheet, page, datum and original text',async()=>{
+ const r=await elevPage((p,put)=>{put('DATUM A T/FTG EL 100\'-0"',200,560,12);});
+ const l=r.levels.find(l=>l.type==='FTG');
+ assert.ok(l,'footing level extracted');assert.equal(l.sheet,'S3.2');assert.equal(l.page,1);assert.equal(l.datum,'A');assert.ok(/100'-0/.test(l.txt),'original text retained');
 });

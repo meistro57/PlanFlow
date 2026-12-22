@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.4.0 — cross-sheet elevation intelligence and column height proposals
+
+### Elevation extraction
+- Parse signed elevations with an explicit plus sign and `EL` prefix, negative values, fractions and subfloor labels; retain the source sheet, page, coordinates, datum and original text.
+- Reassemble multiline elevation labels, where the label sits on one line and the value on the next.
+- Distinguish footing, slab, steel, finished-floor and subfloor semantics, and keep named local levels (`T/FF SECOND FLR`, `T/FF FOUR SEASON ROOM`) as separate evidence.
+
+### Evidence-based column height proposals
+- For each column callout, gather nearby elevation levels within the same view or a local radius, propose a lower and upper level and their difference, and attach the supporting evidence.
+- Flag ambiguous proposals when more than two distinct levels are nearby or when levels reference different datums; corroborate level values across sheets. Proposals are level differences only, never fabrication cut lengths.
+- Surface proposals in the steel list with a one-click apply, evidence in the Levels view, and click-through navigation to each level's source location.
+
 ## v0.3.0 — sheet identity, match-line references and bulk elevation
 
 ### Sheet identification and titles

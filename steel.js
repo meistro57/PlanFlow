@@ -25,22 +25,30 @@ function scaleOf(t){
 }
 // signed architectural feet/inches/fractions: "-3'-6 1/2\"" -> -3.5416... ; null if not a length
 function parseLen(t){
- const m=/(-?)\s*(\d+)\s*'\s*-?\s*(?:(\d+)(?![\d\/]))?\s*(?:(\d+)\/(\d+))?\s*"?\s*$/.exec(clean(t));
+ const m=/([+-]?)\s*(\d+)\s*'\s*-?\s*(?:(\d+)(?![\d\/]))?\s*(?:(\d+)\/(\d+))?\s*"?\s*$/.exec(clean(t));
  if(!m)return null;
  const sign=m[1]==='-'?-1:1,ft=+m[2]+((+m[3]||0)+(m[4]?+m[4]/+m[5]:0))/12;
  return Number.isFinite(ft)?sign*ft:null;
+}
+// elevation semantics from a label prefix: FTG/SLAB/STEEL/FIN/SUB, or '' when unknown
+function levelType(P){
+ if(/FTG|FOOT|FOUND/.test(P))return'FTG';
+ if(/SUB\s*FLOOR|SUBFLOOR|T\s*\/\s*SUB/.test(P))return'SUB';
+ if(/SLAB/.test(P))return'SLAB';
+ if(/STEEL/.test(P))return'STEEL';
+ if(/FIN|FLOOR|F\.?\s*F|T\s*\/\s*FF|TOP\s+OF/.test(P))return'FIN';
+ return'';
 }
 // elevation candidates in a line of drawing text: label + signed feet/inches
 function elevations(t){
  const u=clean(t).toUpperCase().replace(/[“”″]/g,'"').replace(/[‘’′]/g,"'").replace(/[–—]/g,'-');
  const out=[];let m;
- const RX=/[A-Z][A-Z0-9 \/.\-]*?\s*-?\d+\s*'\s*(?:-?\s*\d+\s*(?:\d+\s*\/\s*\d+)?\s*")?/g;
+ const RX=/[A-Z][A-Z0-9 \/.\-]*?(?:EL\s*)?[+-]?\d+\s*'\s*(?:-?\s*\d+\s*(?:\d+\s*\/\s*\d+)?\s*")?/g;
  while(m=RX.exec(u)){
   const txt=m[0],f=parseLen(txt);if(f==null)continue;
-  const pre=clean(txt.replace(/-?\d+\s*'.*$/,'')),P=pre.toUpperCase();
-  let type='';
-  if(/FTG|FOOT|FOUND/.test(P))type='FTG';else if(/SLAB/.test(P))type='SLAB';else if(/STEEL/.test(P))type='STEEL';else if(/FIN|FLOOR|F\.?\s*F/.test(P))type='FIN';
-  out.push({type,label:pre,ft:f,txt});
+  const pre=clean(txt.replace(/[+-]?\d+\s*'.*$/,'')).replace(/\bEL\s*$/,'').trim(),P=pre.toUpperCase();
+  const type=levelType(P),datum=(/\bDATUM\s*([A-Z0-9]+)/.exec(P)||[])[1]||'';
+  out.push({type,label:pre,ft:f,txt,datum,sub:type==='SUB'});
  }
  return out;
 }
@@ -176,6 +184,13 @@ async function readPage(page,OPS){
   h.c=h.kind==='beam'&&h.bare&&h.main?near(h,R):[];if(h.kind==='beam'&&!h.bare&&h.main&&!h.exist)h.tips=leader(h,SG)}
  const line=r=>{const P=q=>[r.ux*q-r.uy*r.off,r.uy*q+r.ux*r.off];return{w:r.w,gaps:r.gaps,ad:r.ad,long:r.long,pt:r.e-r.s,a:P(r.s),b:P(r.e)}};
  const levels=[];for(const i of items)for(const e of elevations(i.t))if(e.type)levels.push({...e,x:i.x,y:i.y});
+ // multiline: a bare signed elevation value inherits the label line just above it
+ const elLabel=t=>{const u=clean(t).toUpperCase();return parseLen(u)==null&&/\bT\s*\/\s*(?:FF|FTG|SLAB|STEEL|SUB|FIN|DECK)|TOP\s+OF|SUBFLOOR|FIN(?:ISHED)?\s+FLOOR|\bF\.?\s*F\b/.test(u)};
+ for(const b of items){const v=parseLen(clean(b.t));if(v==null||elevations(b.t).some(e=>e.type))continue;
+  const L=items.filter(i=>i!==b&&elLabel(i.t)&&Math.abs(i.x-b.x)<90&&b.y-i.y>2&&b.y-i.y<i.hh*6).sort((a,c)=>(b.y-a.y)-(b.y-c.y))[0];
+  if(!L)continue;const P0=clean(L.t).toUpperCase(),type=levelType(P0)||'FIN';
+  levels.push({type,label:clean(L.t),ft:v,txt:clean(L.t)+' '+clean(b.t),datum:(/\bDATUM\s*([A-Z0-9]+)/.exec(P0)||[])[1]||'',sub:type==='SUB',x:b.x,y:b.y});
+ }
  return{W,H,no,plan,ink,scaleAt,items,marks,scales,hit,main,shapes:shp,levels,runs:R.filter(r=>r.gaps>=2&&r.e-r.s>36).map(line)};
 }
 const FT=/(\d+)'\s*-?\s*(?:(\d+)(?![\d\/]))?\s*(?:(\d+)\/(\d+))?\s*"?\s*$/;
@@ -289,8 +304,21 @@ function build(P){
    mine.push(o)}}
  const marks=[];for(const p of P){const k=new Set();for(const h of p.hit){if(h.unk)continue;const id=h.size+Math.round(h.x)+'|'+Math.round(h.y);if(k.has(id))continue;k.add(id);const same=p.hit.filter(o=>o.x===h.x&&o.y===h.y&&!o.unk);if(same[0]!==h)continue;
   marks.push({page:p.n,s:p.name,kind:h.kind,size:same.map(o=>o.size).join(', '),...pos(h),...(h.ft?{f:Math.round(h.ft*48)/48}:{})})}}
- const levels=[];for(const p of P)for(const l of (p.levels||[]))levels.push({...l,sheet:p.name,page:p.n});
- return{n,mine,text:[...text],levels,index:[...drawingIndex(P).values()],steel:{nav:nav(P,drawingIndex(P)),marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,page:q.page,plan:!!q.plan,rep:q.rep||null,scale:q.scale})),rows,bp}};
+ const idx=drawingIndex(P),NAV=nav(P,idx);
+ const levels=[];for(const p of P)for(const l of (p.levels||[]))levels.push({...l,sheet:p.name,page:p.n,view:(p.views||[]).find(v=>l.x>=v.box[0]&&l.x<=v.box[2]&&l.y>=v.box[1]&&l.y<=v.box[3])?.title||''});
+ // project level index (rounded value -> sheets where it appears) for cross-sheet corroboration
+ const proj=new Map();for(const p of P)for(const l of (p.levels||[]))if(l.type){const k=Math.round(l.ft*48)/48;let g=proj.get(k);if(!g)proj.set(k,g={ft:l.ft,type:l.type,label:l.label,sheets:new Set()});g.sheets.add(p.name)}
+ // evidence-based column height proposals: nearby elevation levels on the same sheet
+ const viewBox=(p,x,y)=>{const v=(p.views||[]).find(v=>x>=v.box[0]&&x<=v.box[2]&&y>=v.box[1]&&y<=v.box[3]);return v?v.box:null};
+ for(const r of rows){if(r.kind!=='col')continue;const p=P[r.page-1];if(!p||!(p.levels||[]).some(l=>l.type))continue;
+  const lv=p.levels.filter(l=>l.type),R=r.ref?420:240,seen=new Set(),near=[];
+  for(const a of r.at){const bx=viewBox(p,a.x,a.y);
+   for(const l of lv){const k=Math.round(l.ft*48)/48;if(seen.has(k))continue;const inside=bx&&l.x>=bx[0]&&l.x<=bx[2]&&l.y>=bx[1]&&l.y<=bx[3];
+    if(inside||Math.hypot(l.x-a.x,l.y-a.y)<=R){seen.add(k);near.push(l)}}}
+  if(near.length<2)continue;const lo=near.reduce((a,b)=>b.ft<a.ft?b:a),hi=near.reduce((a,b)=>b.ft>a.ft?b:a);if(hi.ft===lo.ft)continue;
+  const datums=[...new Set(near.map(l=>l.datum||''))],amb=near.length>2||datums.length>1,corr=f=>{const g=proj.get(Math.round(f*48)/48);return g?g.sheets.size:1};
+  r.prop={s:r.s,page:r.page,size:r.size,lower:{ft:lo.ft,type:lo.type,label:lo.label},upper:{ft:hi.ft,type:hi.type,label:hi.label},diff:Math.round((hi.ft-lo.ft)*48)/48,conf:amb?'low':near.length===2?'high':'med',amb,datums,evidence:near.map(l=>({ft:l.ft,type:l.type,label:l.label,sheet:p.name,page:p.n,x:l.x,y:l.y,txt:l.txt,datum:l.datum,sub:l.sub,corr:corr(l.ft)}))}}
+ return{n,mine,text:[...text],levels,index:[...idx.values()],steel:{nav:NAV,marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,page:q.page,plan:!!q.plan,rep:q.rep||null,scale:q.scale})),rows,bp}};
 }
 G.SteelReader={build,readPage,sizes,scaleOf,parseLen,elevations,clean,segs,shapes,runs,sheetId,skey,sheetNumber};
 })(typeof window!=='undefined'?window:globalThis);

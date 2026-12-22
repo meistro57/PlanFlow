@@ -37,7 +37,7 @@ nav a[aria-current]{border-color:var(--red)}
 <div class="pf-topbar">
   <div class="pf-identity"><span class="pf-mark" aria-hidden="true"></span><div class="pf-title"><h1>Plan<span class="pf-flow">Flow</span></h1><p class="tagline">Structural plan intelligence</p></div></div>
   <div class="pf-header-links" role="group" aria-label="PlanFlow project links">
-    <a class="pf-release" href="https://github.com/meistro57/PlanFlow/blob/main/CHANGELOG.md" title="Read the PlanFlow changelog" aria-label="Version 0.3.0, read changelog">v0.3.0 · Changelog ↗</a>
+    <a class="pf-release" href="https://github.com/meistro57/PlanFlow/blob/main/CHANGELOG.md" title="Read the PlanFlow changelog" aria-label="Version 0.4.0, read changelog">v0.4.0 · Changelog ↗</a>
     <a href="https://github.com/meistro57/PlanFlow/issues">Issues ↗</a>
     <a href="https://meistro57.github.io/FlowCore/">Flow family ↗</a>
   </div>
@@ -121,7 +121,7 @@ const clean=s=>(s||'').replace(/\s+/g,' ').trim();
 const sheet=p=>{const m=/^\s*(?:\[\d+\]\s*)?(.*?)(?:-Layout\d+)?\s*$/i.exec(p||'');return (m&&m[1]||p||'No sheet').replace(/^([A-Z]+) (\d)/,'$1$2')};
 // 27'-1/2" from Bluebeam means 27'-0 1/2"
 const feet=s=>{const m=/(\d+)'\s*-?\s*(?:(\d+)(?![\d\/]))?\s*(?:(\d+)\/(\d+))?\s*"?\s*$/.exec(s||'');return m?+m[1]+((+m[2]||0)+(m[3]?m[3]/m[4]:0))/12:null};
-const ftin=(f,k=1)=>{let n=Math.round(f*192/k)*k,a=Math.floor(n/192);n-=a*192;let i=Math.floor(n/16),r=n%16,d=16;while(r&&r%2===0){r/=2;d/=2}return `${a}'-${i}${r?` ${r}/${d}`:''}"`};
+const ftin=(f,k=1)=>{const s=f<0?-1:1;let n=Math.round(Math.abs(f)*192/k)*k,a=Math.floor(n/192);n-=a*192;let i=Math.floor(n/16),r=n%16,d=16;while(r&&r%2===0){r/=2;d/=2}return `${s<0?'-':''}${a}'-${i}${r?` ${r}/${d}`:''}"`};
 const plf=k=>{const m=/^PL (\d+)\/(\d+)"X(\d+)"$/.exec(k);return m?+(m[1]/m[2]*m[3]*490/144).toFixed(2):null};
 const key=l=>clean(l).toUpperCase().replace(/^((?:HSS|W|C|MC|L|S|HP)\d\S*)\s.*$/,'$1');
 const lbft=l=>{const k=key(l);return WT[k]??plf(clean(l))};
@@ -140,8 +140,9 @@ function parse(txt){
 let D,ed={},pdf=null,src=null,RAW=null;
 const VIEWS=['list','drawing','markup','verify','levels','takeoff','callouts','notes'],cur=()=>{const v=VIEWS.find(x=>'#'+x===location.hash);return v&&(!['list','verify','drawing','markup','levels'].includes(v)||D?.steel)?v:D?.steel?(D.doc?'list':'markup'):'takeoff'};
 const rk=r=>['S',r.s,r.size,r.f??'',r.ref?1:'',r.loose?r.at[0].x+','+r.at[0].y:''].join('|'),on=s=>{const q=D.steel.sheets.find(x=>x.s===s),e=ed['on|'+s];return e!=null?e:q.plan&&!q.rep};
-const levels=()=>[...(ed['~lv']||[]).map(l=>({...l,src:'manual'})),...(D.levels||[]).filter(l=>l.type).map((l,i)=>({id:'x'+i,type:l.type,label:l.label,ft:l.ft,src:'extracted'}))];
+const levels=()=>[...(ed['~lv']||[]).map(l=>({...l,src:'manual'})),...(D.levels||[]).filter(l=>l.type).map((l,i)=>({id:'x'+i,type:l.type,label:l.label,ft:l.ft,src:'extracted',sheet:l.sheet,page:l.page,x:l.x,y:l.y,txt:l.txt,datum:l.datum,sub:l.sub}))];
 const lvl=id=>levels().find(l=>l.id===id),rkind=r=>ed[rk(r)]?.k||r.kind;
+const levelByFt=ft=>{const k=Math.round(ft*48)/48;return levels().find(l=>Math.round(l.ft*48)/48===k)?.id||''};
 const rsz=r=>clean(ed[rk(r)]?.z||'').toUpperCase()||r.size,rq=r=>{const e=ed[rk(r)]?.q;return e!=null&&e!==''?(Number.isSafeInteger(+e)&&+e>=0?+e:0):r.q},rf=r=>{const e=ed[rk(r)]||{};
  if(e.f!=null&&e.f!==''){const f=feet(e.f);return Number.isFinite(f)&&f>0?f:null}
  if(e.lo&&e.hi){const L=lvl(e.lo),H=lvl(e.hi);if(L&&H){const d=parseFloat(e.ded);return H.ft-L.ft-(Number.isFinite(d)?d:0)}}
@@ -157,7 +158,8 @@ function list(){
  $('rows').innerHTML=G.map(([s,R])=>`<div class="sheet"><div><h2>${esc(s)}</h2><b class="num" data-g="${esc(s)}"></b></div>`+R.map(r=>{const i=D.steel.rows.indexOf(r),e=ed[rk(r)]||{},c=rkind(r)==='col',kind=rkind(r);
   const ksel=`<select class="kf" data-r="${i}" data-f="k" aria-label="Member type"><option value="beam"${kind==='beam'?' selected':''}>Beam</option><option value="col"${kind==='col'?' selected':''}>Column</option><option value="plate"${kind==='plate'?' selected':''}>Plate</option></select>`;
   const row=`<div class="sl">${r.unk?`<div class="sz${e.z?'':' need'}"><label for="z${i}">${r.loose?'Beam line with no size':'Header, no size on plan'}</label><input id="z${i}" data-r="${i}" data-f="z" placeholder="Size, like W18X35" value="${esc(e.z??'')}"></div>`:`<div class="size">${ksel} ${esc(rsz(r))}${r.ref?` <span class="soft" style="font-size:15px">reference on ${esc(r.s)} · enter quantity to include</span>`:''}${r.conf&&!e.z?` <span class="flag">or ${esc(r.conf)}?</span>`:r.guess&&!e.z?' <span class="flag">Guess, verify</span>':''}${r.sym&&kind==='col'?' <span class="flag">Column?</span>':''}</div>`}<div class="bw">${r.f?`<div class="bar" style="width:${(r.f/mx*100).toFixed(1)}%"></div>`:''}</div><div class="f${!c&&r.f==null&&!e.f?' need':''}"><label for="f${i}">${c?'Height':'Length'}</label><input id="f${i}" data-r="${i}" data-f="f" placeholder="${c?'9\'-6&quot;':'Type it'}" value="${esc(e.f??(r.f?ftin(r.f,4):''))}"></div><div class="q"><label for="p${i}">Pieces</label><input id="p${i}" data-r="${i}" data-f="q" inputmode="numeric" value="${esc(e.q??r.q)}"></div><div class="lb num" data-rw="${i}"></div><div>${pdf?`<button data-see="${i}">Show</button>`:''}</div></div>`;
-  const lvrow=c?`<div class="lvrow"><label>Lower <select data-r="${i}" data-f="lo"><option value="">—</option>${lvOpts}</select></label><label>Upper <select data-r="${i}" data-f="hi"><option value="">—</option>${lvOpts}</select></label><label>Deduct <input data-r="${i}" data-f="ded" inputmode="decimal" placeholder="0'-0&quot;" value="${esc(e.ded??'')}"></label><span class="soft" data-src="${i}"></span></div>`:'';
+  const prop=(c&&r.prop&&!e.lo&&!e.hi)?`<span class="flag" title="${esc(r.prop.evidence.map(v=>v.label+' @ '+ftin(v.ft)+(v.datum?' · '+v.datum:'')).join(' · '))}">~${esc(ftin(r.prop.diff))} ${r.prop.conf==='low'?'check':'proposed'}</span>${r.prop.conf!=='low'?`<button data-prop="${i}">Use</button>`:''}`:'';
+  const lvrow=c?`<div class="lvrow"><label>Lower <select data-r="${i}" data-f="lo"><option value="">—</option>${lvOpts}</select></label><label>Upper <select data-r="${i}" data-f="hi"><option value="">—</option>${lvOpts}</select></label><label>Deduct <input data-r="${i}" data-f="ded" inputmode="decimal" placeholder="0'-0&quot;" value="${esc(e.ded??'')}"></label>${prop}<span class="soft" data-src="${i}"></span></div>`:'';
   return`<div class="slwrap">${row}${lvrow}</div>`}).join('')+'</div>').join('')||'<p>No steel sizes found in the text of this PDF.</p>';
 }
 function listNums(){if(!D.steel)return;for(const e of document.querySelectorAll('[data-rw]')){const r=D.steel.rows[e.dataset.rw],w=rw(r);e.textContent=w==null?(lbft(rsz(r))==null?'size TBD':'no length'):fmt(w)+' lb'}
@@ -266,7 +268,7 @@ function notes(){
 function levelsView(){
  if(!D?.steel){$('lvs').innerHTML='<p>Open a drawing set first.</p>';return}
  const lv=levels();
- $('lvs').innerHTML=lv.length?lv.map(l=>`<div class="lv"><span class="size">${esc(l.label||l.type||'Level')}</span><span class="num">${esc(ftin(l.ft))}</span><span class="soft">${esc(l.src)}</span>${l.src==='manual'?`<button data-lvdel="${esc(l.id)}">Remove</button>`:''}</div>`).join(''):'<p>No elevations found. Add a level above.</p>';
+ $('lvs').innerHTML=lv.length?lv.map(l=>`<div class="lv"><span class="size" title="${esc(l.txt||'')}">${esc(l.label||l.type||'Level')}</span><span class="num">${esc(ftin(l.ft))}</span><span class="soft">${esc(l.src)}${l.sheet?` · ${esc(l.sheet)}`:''}${l.datum?` · ${esc(l.datum)}`:''}</span>${l.src==='manual'?`<button data-lvdel="${esc(l.id)}">Remove</button>`:pdf&&l.page?`<button data-lvgo="${esc(l.id)}">Show</button>`:''}</div>`).join(''):'<p>No elevations found. Add a level above.</p>';
  const cols=live().filter(r=>rkind(r)==='col'),sizes=[...new Set(cols.map(rsz))].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
  const lvOpts=lv.map(l=>`<option value="${esc(l.id)}">${esc(l.label||l.type||'Level')} ${esc(ftin(l.ft))}</option>`).join('');
  $('baBand').hidden=!cols.length;
@@ -278,7 +280,7 @@ $('baApply').onclick=()=>{const sz=$('baSize').value,lo=$('baLo').value,hi=$('ba
  for(const r of cols){const k=rk(r);ed[k]=ed[k]||{};if(lo)ed[k].lo=lo;if(hi)ed[k].hi=hi;n++}
  save();list();verify();nums();levelsView();say(`Assigned levels to ${pl(n,'column')}.`)};
 $('lvAdd').onclick=()=>{const t=$('lvType').value,raw=$('lvIn').value.trim();if(!raw)return;const f=window.SteelReader?.parseLen(raw)??feet(raw);if(f==null){say(`Type a length like 101'-6".`);return}const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);(ed['~lv']??=[]).push({id,type:t,label:{FTG:'T/FTG',SLAB:'T/SLAB',STEEL:'T/STEEL',FIN:'FIN FLOOR'}[t],ft:f});$('lvIn').value='';save();levelsView();list();verify();nums();say('Level added. Assign it to a column in the steel list.')};
-$('lvs').addEventListener('click',e=>{const d=e.target.dataset.lvdel;if(!d)return;ed['~lv']=(ed['~lv']||[]).filter(l=>l.id!==d);save();levelsView();list();verify();nums()});
+$('lvs').addEventListener('click',e=>{const d=e.target.dataset.lvdel;if(d){ed['~lv']=(ed['~lv']||[]).filter(l=>l.id!==d);save();levelsView();list();verify();nums();return}const g=e.target.dataset.lvgo;if(g!=null){const l=levels().find(x=>x.id===g);if(!l||!pdf||!l.page)return;location.hash='drawing';const b=[l.x-40,l.y-24,l.x+40,l.y+24];setTimeout(()=>{pushView();if(pn!==l.page){want=b;openSheet(l.page).catch(()=>say('That sheet could not be drawn.'))}else goBox(b);overlay()},30)}});
 const table=()=>['list','verify','drawing','markup'].includes(cur())?[['Sheet','Type','Size','Qty','Length','Length (ft)','Lb/ft','Weight (lb)','Source'],...live().map(r=>{const f=rf(r),w=rw(r),z=rsz(r),src=rsrc(r)||(r.conf?'Conflicting size — verify':r.ref?'Section/detail only — verify':'Callout — verify length'),re=ed[rk(r)]?.k&&ed[rk(r)].k!==r.kind?`; reclassified to ${rkind(r)}`:'';return[r.s,{beam:'Beam',col:'Column',plate:'Plate'}[rkind(r)],z,rq(r),f==null?'':ftin(f,4),f==null?'':+f.toFixed(4),lbft(z)??'',w==null?'':+w.toFixed(1),src+re]})]:[['Sheet','Type','Size','Qty','Length','Length (ft)','Lb/ft','Weight (lb)','Subject','Date'],...D.mine.filter(m=>isBeam(m)||isCol(m)).map(m=>{const b=isBeam(m),f=b?len(m):feet(ed[m.k]?.h),w=wt(m);return[m.s,b?'Beam':'Column',m.l,qty(m)??'',f==null?'':ftin(b?feet(m.c)??f:f),f==null?'':+f.toFixed(4),lbft(m.l)??'',w==null?'':+w.toFixed(1),m.sub,m.d]})];
 const say=t=>$('msg').textContent=t;
 const P=window.pdfjsLib;if(P)P.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
@@ -366,7 +368,7 @@ async function wipe(all){if(busy)return;let left=false;try{await idb('readwrite'
  load(BLANK());location.hash='markup';view();say(left?'Cleared from the page. The browser would not delete its saved copy, so clear site data in your browser settings.':all?'Cleared. The drawing, your checks and your typed sizes are gone from this browser.':'Cleared. Open the same file again and your checks and sizes come back.')}
 $('w1').onclick=()=>wipe(false);$('w2').onclick=()=>wipe(true);
 async function restore(){try{const r=await idb('readonly',s=>s.get('last'));if(r&&!busy&&!pdf)await read(new File([r.blob],r.name,{type:'application/pdf'}),true)}catch{}}
-$('rows').addEventListener('click',e=>{const i=e.target.dataset.see;if(i!=null)showRow(D.steel.rows[i])});
+$('rows').addEventListener('click',e=>{const d=e.target.dataset;if(d.see!=null){showRow(D.steel.rows[d.see]);return}if(d.prop!=null){const r=D.steel.rows[d.prop],lo=levelByFt(r.prop.lower.ft),hi=levelByFt(r.prop.upper.ft);if(!lo||!hi){say('Add the proposed levels in the Levels view, then apply them here.');return}const k=rk(r);ed[k]=ed[k]||{};ed[k].lo=lo;ed[k].hi=hi;save();list();verify();nums();levelsView();say(`Proposed ${ftin(r.prop.diff)} to ${rsz(r)}.`)}});
 $('cks').addEventListener('click',e=>{const b=e.target.dataset;if(b.go!=null){const c=C[b.go];location.hash='drawing';setTimeout(()=>pick(C.find(x=>x.id===c.id),true),30)}
  if(b.ok!=null){const c=C[b.ok];if(c.ok)delete ed[c.id];else ed[c.id]=1;save();verify()}});
 $('cks').addEventListener('change',e=>{const i=e.target.dataset.vz;if(i==null||!e.target.value.trim())return;setSize(i,e.target.value)});
