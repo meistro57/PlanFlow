@@ -23,6 +23,27 @@ function scaleOf(t){
  const ft=(+m[2]+((+m[3]||0)+(m[4]?+m[4]/+m[5]:0))/12)/f(m[1]);
  return Number.isFinite(ft)&&ft>0?{ft,txt:m[0]}:null;
 }
+// signed architectural feet/inches/fractions: "-3'-6 1/2\"" -> -3.5416... ; null if not a length
+function parseLen(t){
+ const m=/(-?)\s*(\d+)\s*'\s*-?\s*(?:(\d+)(?![\d\/]))?\s*(?:(\d+)\/(\d+))?\s*"?\s*$/.exec(clean(t));
+ if(!m)return null;
+ const sign=m[1]==='-'?-1:1,ft=+m[2]+((+m[3]||0)+(m[4]?+m[4]/+m[5]:0))/12;
+ return Number.isFinite(ft)?sign*ft:null;
+}
+// elevation candidates in a line of drawing text: label + signed feet/inches
+function elevations(t){
+ const u=clean(t).toUpperCase().replace(/[“”″]/g,'"').replace(/[‘’′]/g,"'").replace(/[–—]/g,'-');
+ const out=[];let m;
+ const RX=/[A-Z][A-Z0-9 \/.\-]*?\s*-?\d+\s*'\s*(?:-?\s*\d+\s*(?:\d+\s*\/\s*\d+)?\s*")?/g;
+ while(m=RX.exec(u)){
+  const txt=m[0],f=parseLen(txt);if(f==null)continue;
+  const pre=clean(txt.replace(/-?\d+\s*'.*$/,'')),P=pre.toUpperCase();
+  let type='';
+  if(/FTG|FOOT|FOUND/.test(P))type='FTG';else if(/SLAB/.test(P))type='SLAB';else if(/STEEL/.test(P))type='STEEL';else if(/FIN|FLOOR|F\.?\s*F/.test(P))type='FIN';
+  out.push({type,label:pre,ft:f,txt});
+ }
+ return out;
+}
 function sheetId(t){
  const u=clean(t).toUpperCase().replace(/^\[\d+\]\s*/,'').replace(/-LAYOUT\d+$/,'').trim();
  return SHEET.test(u)?u.replace(/^([A-Z]+)[ ]/,'$1'):null;
@@ -141,7 +162,8 @@ async function readPage(page,OPS){
   h.bare=h.t.replace(/[^A-Z0-9]/gi,'').length<=h.size.replace(/[^A-Z0-9]/gi,'').length+2;
   h.c=h.kind==='beam'&&h.bare&&h.main?near(h,R):[];if(h.kind==='beam'&&!h.bare&&h.main&&!h.exist)h.tips=leader(h,SG)}
  const line=r=>{const P=q=>[r.ux*q-r.uy*r.off,r.uy*q+r.ux*r.off];return{w:r.w,gaps:r.gaps,ad:r.ad,long:r.long,pt:r.e-r.s,a:P(r.s),b:P(r.e)}};
- return{W,H,no,plan,ink,scaleAt,items,marks,scales,hit,main,shapes:shp,runs:R.filter(r=>r.gaps>=2&&r.e-r.s>36).map(line)};
+ const levels=[];for(const i of items)for(const e of elevations(i.t))if(e.type)levels.push({...e,x:i.x,y:i.y});
+ return{W,H,no,plan,ink,scaleAt,items,marks,scales,hit,main,shapes:shp,levels,runs:R.filter(r=>r.gaps>=2&&r.e-r.s>36).map(line)};
 }
 const FT=/(\d+)'\s*-?\s*(?:(\d+)(?![\d\/]))?\s*(?:(\d+)\/(\d+))?\s*"?\s*$/;
 // ---- sheet names, view titles, section bubbles ----
@@ -205,6 +227,14 @@ function build(P){
  const ws=Object.entries(tally).map(([w,n])=>[+w,n]),top=Math.max(0,...ws.map(x=>x[1])),heavy=Math.max(0,...ws.filter(x=>x[1]>=Math.min(3,top)).map(x=>x[0]));
  const seen={};P.forEach(p=>{p.set=new Set(p.items.map(i=>i.t).filter(t=>t.length>3));p.set.forEach(t=>seen[t]=(seen[t]||0)+1)});
  P.forEach(p=>{p.set=new Set([...p.set].filter(t=>seen[t]<=Math.max(2,P.length*.4)))});
+ // a bare section callout beside a closed column symbol (rectangle/circle) and no
+ // beam line is a column candidate, kept reviewable (HSS alone is not proof)
+ for(const p of P){if(!p.plan)continue;
+  const Ss=[];for(const r of (p.shapes?.rects||[]))Ss.push({x:(r.x0+r.x1)/2,y:(r.y0+r.y1)/2,w:r.x1-r.x0,h:r.y1-r.y0});for(const c of (p.shapes?.circles||[]))Ss.push({x:c.x,y:c.y,w:c.r*2,h:c.r*2});
+  for(const h of p.hit){if(h.kind!=='beam'||!h.bare||h.exist||h.note||!h.main)continue;
+   if(h.c&&h.c[0])continue;
+   const s=Ss.find(s=>s.w>6&&s.h>6&&s.w<300&&s.h<300&&Math.hypot(s.x-h.x,s.y-h.y)<Math.max(h.h*5,80));
+   if(s){h.kind='col';h.sym=1;h.ft=null;h.a=null;h.b=null;h.c=[]}}}
  for(const p of P)for(const h of p.hit){const r=h.c.find(r=>r.w>=heavy*.85);if(r&&p.main&&p.plan&&!h.exist){h.ft=r.pt/72*p.main.ft;h.a=r.a;h.b=r.b}}
  const WOOD=/LVL|\b2X\d|TRUSS|GLULAM|PSL|LSL/i;
  for(const p of P){p.loose=[];if(!p.plan||!p.main||!heavy||!p.hit.some(h=>h.ft))continue;
@@ -227,7 +257,7 @@ function build(P){
  const rows=[],planSizes=new Set(),pos=h=>({x:Math.round(h.x),y:Math.round(h.y),b:[Math.round(h.hw||30),Math.round(h.hh||12)],...(h.a?{l:[...h.a,...h.b].map(Math.round)}:{})});
  for(const q of sheets){if(!q.plan)continue;const g=new Map();
   for(const h of q.p.hit){if(!h.main||h.note||h.exist||h.dup||h.kind==='plate'||(h.kind==='beam'&&!h.bare)||(h.unk&&!h.ft))continue;
-   const f=h.ft?Math.round(h.ft*48)/48:null,k=h.size+'|'+f+(h.guess?'g':'')+(h.conf||'');let r=g.get(k);if(!r){g.set(k,r={s:q.s,page:q.page,size:h.size,kind:h.kind,f,q:0,at:[],...(h.unk?{unk:1}:{}),...(h.guess?{guess:1}:{}),...(h.conf?{conf:h.conf}:{})});rows.push(r)}r.q++;r.at.push(pos(h));planSizes.add(h.size)}}
+   const f=h.ft?Math.round(h.ft*48)/48:null,k=h.size+'|'+f+(h.guess?'g':'')+(h.conf||'');let r=g.get(k);if(!r){g.set(k,r={s:q.s,page:q.page,size:h.size,kind:h.kind,f,q:0,at:[],...(h.unk?{unk:1}:{}),...(h.guess?{guess:1}:{}),...(h.conf?{conf:h.conf}:{}),...(h.sym?{sym:1}:{})});rows.push(r)}r.q++;r.at.push(pos(h));planSizes.add(h.size)}}
  for(const q of sheets)if(q.plan)for(const r of q.p.loose){const x=(r.a[0]+r.b[0])/2,y=(r.a[1]+r.b[1])/2;rows.push({s:q.s,page:q.page,size:'UNLABELED',kind:'beam',f:Math.round(r.pt/72*q.p.main.ft*48)/48,q:1,unk:1,loose:1,at:[{x:Math.round(x),y:Math.round(y),b:[8,8],l:[...r.a,...r.b].map(Math.round)}]})}
  const bp=[];for(const q of sheets)if(q.plan)for(const i of q.p.items)if(/^B\.?P\.?$/.test(i.t)&&(!q.p.main||q.p.scaleAt(i.x,i.y).ft===q.p.main.ft))bp.push({s:q.s,page:q.page,x:Math.round(i.x),y:Math.round(i.y),b:[Math.round(i.hw+4),Math.round(i.hh+3)]});
  const ref=new Map();
@@ -240,7 +270,8 @@ function build(P){
    mine.push(o)}}
  const marks=[];for(const p of P){const k=new Set();for(const h of p.hit){if(h.unk)continue;const id=h.size+Math.round(h.x)+'|'+Math.round(h.y);if(k.has(id))continue;k.add(id);const same=p.hit.filter(o=>o.x===h.x&&o.y===h.y&&!o.unk);if(same[0]!==h)continue;
   marks.push({page:p.n,s:p.name,kind:h.kind,size:same.map(o=>o.size).join(', '),...pos(h),...(h.ft?{f:Math.round(h.ft*48)/48}:{})})}}
- return{n,mine,text:[...text],steel:{nav:nav(P),marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,page:q.page,plan:!!q.plan,rep:q.rep||null,scale:q.scale})),rows,bp}};
+ const levels=[];for(const p of P)for(const l of (p.levels||[]))levels.push({...l,sheet:p.name,page:p.n});
+ return{n,mine,text:[...text],levels,steel:{nav:nav(P),marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,page:q.page,plan:!!q.plan,rep:q.rep||null,scale:q.scale})),rows,bp}};
 }
-G.SteelReader={build,readPage,sizes,scaleOf,clean,segs,shapes,runs,sheetId,sheetNumber};
+G.SteelReader={build,readPage,sizes,scaleOf,parseLen,elevations,clean,segs,shapes,runs,sheetId,sheetNumber};
 })(typeof window!=='undefined'?window:globalThis);

@@ -47,7 +47,7 @@ nav a[aria-current]{border-color:var(--red)}
 <input type="file" id="pick" accept=".pdf,.xml,.txt,application/pdf,text/xml" hidden>
 <div id="msg" role="status">You can also drop a file anywhere on this page. No markups needed for a PDF, and it never leaves your browser.</div><div id="prog" hidden><div></div></div>
 </header>
-<nav class="band" aria-label="Views"><a href="#list" id="nl">Steel list</a><a href="#drawing" id="nd">Drawing</a><a href="#markup" id="nm">Mark up PDF</a><a href="#verify" id="nv">To verify</a><a href="#takeoff">Your markups</a><a href="#callouts">Callout check</a><a href="#notes">Drawing text</a></nav>
+<nav class="band" aria-label="Views"><a href="#list" id="nl">Steel list</a><a href="#drawing" id="nd">Drawing</a><a href="#markup" id="nm">Mark up PDF</a><a href="#verify" id="nv">To verify</a><a href="#levels" id="nlv">Levels</a><a href="#takeoff">Your markups</a><a href="#callouts">Callout check</a><a href="#notes">Drawing text</a></nav>
 <style>
 .sheet{margin-top:34px}.sheet:first-child{margin-top:0}
 .sheet>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:6px}
@@ -66,6 +66,8 @@ nav a[aria-current]{border-color:var(--red)}
 #sheets{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}#sheets label{display:flex;gap:8px;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:4px;padding:4px 12px;cursor:pointer}#sheets input{min-height:0;width:20px;height:20px;accent-color:var(--red)}
 .sl{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(60px,1fr) 112px 72px 92px 84px;gap:4px 14px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
 .sl>*{align-self:center}.sl label{display:block;font-size:14px;color:var(--soft)}.sl input{width:100%;padding:4px 8px}.sl .q input,.sl .f input{text-align:right}.sl .need input{border:2px solid var(--red)}.sl button{padding:4px 10px}
+.slwrap{border-bottom:1px solid var(--line)}.kf{width:auto;min-width:0;min-height:0;padding:2px 6px;font-size:13px;margin-right:8px}.lvrow{display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 0 10px;font-size:14px;align-items:center}.lvrow label{display:flex;align-items:center;gap:6px;color:var(--soft);font-size:13px}.lvrow select,.lvrow input{min-height:0;padding:3px 8px}.lvrow .soft{font-size:13px}
+.lv{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px 18px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.lv .num{text-align:right}.lv button{padding:4px 10px}
 dialog{width:min(1100px,94vw);max-height:92vh;border:0;border-radius:6px;background:var(--bg);color:var(--ink);padding:16px}dialog::backdrop{background:#000a}dialog canvas{width:100%;height:auto;background:#fff;margin-top:12px;display:block}dialog div{display:flex;justify-content:space-between;align-items:center;gap:12px}
 @media(max-width:700px){.sl{grid-template-columns:1.3fr 1fr 1fr}.sl .size,.sl .sz{grid-column:1/-1}.sl .bw{display:none}.sl .lb{text-align:left}}
 </style>
@@ -105,6 +107,7 @@ table{border-collapse:collapse;width:100%;margin-top:16px}th{text-align:left;fon
 </style>
 <section id="v-callouts" hidden><div class="band"><h2>Callouts against your markups</h2><p style="margin-top:8px">Steel sizes found in the drawing text, next to what you marked. <span id="src"></span> A column count is flagged when it is lower than the number of callouts on that sheet. One callout can point to two columns, so a match is not proof.</p><table class="stack"><thead><tr><th>Size</th><th>Called out on</th><th>You marked</th><th>Result</th></tr></thead><tbody id="chk"></tbody></table></div></section>
 <section id="v-notes" hidden><div class="band"><h2>Drawing text</h2><div class="tools"><input type="search" id="q" placeholder="Search the notes" aria-label="Search the notes"><select id="sh" aria-label="Sheet"></select><label><input type="checkbox" id="st"> Steel related only</label></div><p class="soft" id="cnt" role="status"></p><div id="list"></div></div></section>
+<section id="v-levels" hidden><div class="band"><h2>Elevations &amp; levels</h2><p style="margin-top:8px">Elevation candidates read from the drawing are listed below. Add or confirm levels, then assign a lower and upper level to each column in the steel list to get a rough height (upper minus lower, minus any deduction). Rough heights are never cut lengths.</p><div class="tools"><select id="lvType" aria-label="Level type"><option value="FTG">T/FTG</option><option value="SLAB">T/SLAB</option><option value="STEEL">T/STEEL</option><option value="FIN">FIN FLOOR</option></select><input type="text" id="lvIn" placeholder="e.g. 101'-6&quot; or -3'-6&quot;"><button id="lvAdd">Add level</button></div><div id="lvs"></div></div></section>
 </main>
 <script src="pdf.min.js"></script><script src="steel.js"></script><script src="cloud.js"></script>
 <script type="application/json" id="seed">{"pdf":true,"doc":"","n":0,"mine":[],"text":[],"steel":{"sheets":[],"rows":[],"bp":[],"marks":[],"nav":{"sheets":[],"links":[]}}}</script>
@@ -133,19 +136,30 @@ function parse(txt){
  return{doc:r.getAttribute('Document')||'Untitled',n,mine,text:[...text]};
 }
 let D,ed={},pdf=null,src=null;
-const VIEWS=['list','drawing','markup','verify','takeoff','callouts','notes'],cur=()=>{const v=VIEWS.find(x=>'#'+x===location.hash);return v&&(!['list','verify','drawing','markup'].includes(v)||D?.steel)?v:D?.steel?(D.doc?'list':'markup'):'takeoff'};
+const VIEWS=['list','drawing','markup','verify','levels','takeoff','callouts','notes'],cur=()=>{const v=VIEWS.find(x=>'#'+x===location.hash);return v&&(!['list','verify','drawing','markup','levels'].includes(v)||D?.steel)?v:D?.steel?(D.doc?'list':'markup'):'takeoff'};
 const rk=r=>['S',r.s,r.size,r.f??'',r.ref?1:'',r.loose?r.at[0].x+','+r.at[0].y:''].join('|'),on=s=>{const q=D.steel.sheets.find(x=>x.s===s),e=ed['on|'+s];return e!=null?e:q.plan&&!q.rep};
-const rsz=r=>clean(ed[rk(r)]?.z||'').toUpperCase()||r.size,rq=r=>{const e=ed[rk(r)]?.q;return e!=null&&e!==''?(Number.isSafeInteger(+e)&&+e>=0?+e:0):r.q},rf=r=>{const e=ed[rk(r)]?.f;if(e==null||e==='')return r.f;const f=feet(e);return Number.isFinite(f)&&f>0?f:null},rw=r=>{const w=lbft(rsz(r)),f=rf(r);return w==null||f==null?null:w*f*rq(r)};
+const levels=()=>[...(ed['~lv']||[]).map(l=>({...l,src:'manual'})),...(D.levels||[]).filter(l=>l.type).map((l,i)=>({id:'x'+i,type:l.type,label:l.label,ft:l.ft,src:'extracted'}))];
+const lvl=id=>levels().find(l=>l.id===id),rkind=r=>ed[rk(r)]?.k||r.kind;
+const rsz=r=>clean(ed[rk(r)]?.z||'').toUpperCase()||r.size,rq=r=>{const e=ed[rk(r)]?.q;return e!=null&&e!==''?(Number.isSafeInteger(+e)&&+e>=0?+e:0):r.q},rf=r=>{const e=ed[rk(r)]||{};
+ if(e.f!=null&&e.f!==''){const f=feet(e.f);return Number.isFinite(f)&&f>0?f:null}
+ if(e.lo&&e.hi){const L=lvl(e.lo),H=lvl(e.hi);if(L&&H){const d=parseFloat(e.ded);return H.ft-L.ft-(Number.isFinite(d)?d:0)}}
+ return r.f},rsrc=r=>{const e=ed[rk(r)]||{};if(e.f)return'manual';if(rkind(r)==='col'&&e.lo&&e.hi)return'calculated';if(r.f)return r.guess?'estimated':'measured';return''};
+const rw=r=>{const w=lbft(rsz(r)),f=rf(r);return w==null||f==null?null:w*f*rq(r)};
 const live=()=>{const used=new Set(D.steel.rows.filter(r=>r.unk&&on(r.s)&&ed[rk(r)]?.z).map(rsz).map(key));return D.steel.rows.filter(r=>r.ref?!used.has(r.size):on(r.s)&&(!r.loose||ed[rk(r)]?.z))};
-function listFigs(){const L=live(),b=L.filter(r=>r.kind==='beam'&&(!r.ref||rq(r)>0)),w=L.reduce((a,r)=>a+(rw(r)||0),0),c=L.filter(r=>r.kind==='col').reduce((a,r)=>a+rq(r),0),need=L.filter(r=>(rf(r)==null||lbft(rsz(r))==null)&&rq(r)).length;return[[fmt(w)+' lb',`draft weight, ${(w/2000).toFixed(1)} tons`],[b.reduce((a,r)=>a+rq(r),0),'draft beam pieces'],[c,'draft column callouts'],...(need?[[need,`${need===1?'item needs':'items need'} a size or length`]]:[])]}
+function listFigs(){const L=live(),b=L.filter(r=>rkind(r)==='beam'&&(!r.ref||rq(r)>0)),w=L.reduce((a,r)=>a+(rw(r)||0),0),c=L.filter(r=>rkind(r)==='col').reduce((a,r)=>a+rq(r),0),need=L.filter(r=>(rf(r)==null||lbft(rsz(r))==null)&&rq(r)).length;return[[fmt(w)+' lb',`draft weight, ${(w/2000).toFixed(1)} tons`],[b.reduce((a,r)=>a+rq(r),0),'draft beam pieces'],[c,'draft column callouts'],...(need?[[need,`${need===1?'item needs':'items need'} a size or length`]]:[])]}
 function list(){
  if(!D.steel)return;
  $('sheets').innerHTML=D.steel.sheets.filter(q=>q.plan).map(q=>`<label><input type="checkbox" data-on="${esc(q.s)}"${on(q.s)?' checked':''}> ${esc(q.s)}${q.rep?`<span class="soft">repeats ${esc(q.rep)}</span>`:`<span class="soft">${esc(q.scale||'no scale found')}</span>`}</label>`).join('');
  const L=live(),mx=Math.max(1,...L.map(r=>r.f||0)),G=[...new Set(L.filter(r=>!r.ref).map(r=>r.s))].map(s=>[s,L.filter(r=>!r.ref&&r.s===s)]);if(L.some(r=>r.ref))G.push(['Only in sections and details',L.filter(r=>r.ref)]);
- $('rows').innerHTML=G.map(([s,R])=>`<div class="sheet"><div><h2>${esc(s)}</h2><b class="num" data-g="${esc(s)}"></b></div>`+R.map(r=>{const i=D.steel.rows.indexOf(r),e=ed[rk(r)]||{},c=r.kind==='col';
-  return`<div class="sl">${r.unk?`<div class="sz${e.z?'':' need'}"><label for="z${i}">${r.loose?'Beam line with no size':'Header, no size on plan'}</label><input id="z${i}" data-r="${i}" data-f="z" placeholder="Size, like W18X35" value="${esc(e.z??'')}"></div>`:`<div class="size">${esc(rsz(r))}${r.ref?` <span class="soft" style="font-size:15px">reference on ${esc(r.s)} · enter quantity to include</span>`:''}${r.conf&&!e.z?` <span class="flag">or ${esc(r.conf)}?</span>`:r.guess&&!e.z?' <span class="flag">Guess, verify</span>':''}</div>`}<div class="bw">${r.f?`<div class="bar" style="width:${(r.f/mx*100).toFixed(1)}%"></div>`:''}</div><div class="f${!c&&r.f==null&&!e.f?' need':''}"><label for="f${i}">${c?'Height':'Length'}</label><input id="f${i}" data-r="${i}" data-f="f" placeholder="${c?'9\'-6&quot;':'Type it'}" value="${esc(e.f??(r.f?ftin(r.f,4):''))}"></div><div class="q"><label for="p${i}">Pieces</label><input id="p${i}" data-r="${i}" data-f="q" inputmode="numeric" value="${esc(e.q??r.q)}"></div><div class="lb num" data-rw="${i}"></div><div>${pdf?`<button data-see="${i}">Show</button>`:''}</div></div>`}).join('')+'</div>').join('')||'<p>No steel sizes found in the text of this PDF.</p>';
+ const lvOpts=levels().map(l=>`<option value="${esc(l.id)}">${esc(l.label||l.type||'level')} ${esc(ftin(l.ft))}</option>`).join('');
+ $('rows').innerHTML=G.map(([s,R])=>`<div class="sheet"><div><h2>${esc(s)}</h2><b class="num" data-g="${esc(s)}"></b></div>`+R.map(r=>{const i=D.steel.rows.indexOf(r),e=ed[rk(r)]||{},c=rkind(r)==='col',kind=rkind(r);
+  const ksel=`<select class="kf" data-r="${i}" data-f="k" aria-label="Member type"><option value="beam"${kind==='beam'?' selected':''}>Beam</option><option value="col"${kind==='col'?' selected':''}>Column</option><option value="plate"${kind==='plate'?' selected':''}>Plate</option></select>`;
+  const row=`<div class="sl">${r.unk?`<div class="sz${e.z?'':' need'}"><label for="z${i}">${r.loose?'Beam line with no size':'Header, no size on plan'}</label><input id="z${i}" data-r="${i}" data-f="z" placeholder="Size, like W18X35" value="${esc(e.z??'')}"></div>`:`<div class="size">${ksel} ${esc(rsz(r))}${r.ref?` <span class="soft" style="font-size:15px">reference on ${esc(r.s)} · enter quantity to include</span>`:''}${r.conf&&!e.z?` <span class="flag">or ${esc(r.conf)}?</span>`:r.guess&&!e.z?' <span class="flag">Guess, verify</span>':''}${r.sym&&kind==='col'?' <span class="flag">Column?</span>':''}</div>`}<div class="bw">${r.f?`<div class="bar" style="width:${(r.f/mx*100).toFixed(1)}%"></div>`:''}</div><div class="f${!c&&r.f==null&&!e.f?' need':''}"><label for="f${i}">${c?'Height':'Length'}</label><input id="f${i}" data-r="${i}" data-f="f" placeholder="${c?'9\'-6&quot;':'Type it'}" value="${esc(e.f??(r.f?ftin(r.f,4):''))}"></div><div class="q"><label for="p${i}">Pieces</label><input id="p${i}" data-r="${i}" data-f="q" inputmode="numeric" value="${esc(e.q??r.q)}"></div><div class="lb num" data-rw="${i}"></div><div>${pdf?`<button data-see="${i}">Show</button>`:''}</div></div>`;
+  const lvrow=c?`<div class="lvrow"><label>Lower <select data-r="${i}" data-f="lo"><option value="">—</option>${lvOpts}</select></label><label>Upper <select data-r="${i}" data-f="hi"><option value="">—</option>${lvOpts}</select></label><label>Deduct <input data-r="${i}" data-f="ded" inputmode="decimal" placeholder="0'-0&quot;" value="${esc(e.ded??'')}"></label><span class="soft" data-src="${i}"></span></div>`:'';
+  return`<div class="slwrap">${row}${lvrow}</div>`}).join('')+'</div>').join('')||'<p>No steel sizes found in the text of this PDF.</p>';
 }
 function listNums(){if(!D.steel)return;for(const e of document.querySelectorAll('[data-rw]')){const r=D.steel.rows[e.dataset.rw],w=rw(r);e.textContent=w==null?(lbft(rsz(r))==null?'size TBD':'no length'):fmt(w)+' lb'}
+ for(const e of document.querySelectorAll('[data-src]')){const r=D.steel.rows[e.dataset.src];e.textContent=rsrc(r)?`height ${rsrc(r)}`:'no height yet'}
  for(const e of document.querySelectorAll('[data-g]')){const s=e.dataset.g;e.textContent=fmt(live().filter(r=>r.ref?s.startsWith('Only'):r.s===s).reduce((a,r)=>a+(rw(r)||0),0))+' lb'}}
 // open questions for a person, in sheet order
 function checks(){
@@ -155,10 +169,10 @@ function checks(){
   if(!seen.includes(r)||(!r.ref&&!rq(r)))return;const a=r.at[0];
   if(r.unk&&!z)add('size',r,a,`HEADER SIZE? ${L(r.f)}`,`Header with no size, ${L(r.f)}`,'The plan says HEADER and gives no size. Check the section cut through it.',i);
   else if(r.ref)add('place',r,a,`${r.size}: WHERE?`,`${r.size} is not on a plan`,'This size only shows up in a section or detail. Confirm where it goes, how many, and how long.',i);
-  else if(r.kind==='beam'&&rf(r)==null)add('len',r,a,`${r.size}: LENGTH?`,`${r.size} has no length`,'No beam line was found near this callout.',i);
+  else if(rkind(r)==='beam'&&rf(r)==null)add('len',r,a,`${r.size}: LENGTH?`,`${r.size} has no length`,'No beam line was found near this callout.',i);
   else if(r.conf&&!z)add('conf',r,a,`${r.size} OR ${r.conf}?`,`${r.size} or ${r.conf}? Two sizes on one beam`,`The tag says ${r.size}, but a note pointing at the same beam says ${r.conf}. The list uses ${r.size} until someone decides.`,i);
   else if(r.guess&&!r.conf&&!ed[rk(r)]?.f)add('guess',r,a,`${r.size}: ${L(r.f)}?`,`${r.size}, ${L(r.f)} is a guess`,'Matched to the nearest open beam line, which is not right beside the callout. Confirm the size and length.',i);
-  else if(r.kind==='col'&&(lbft(rsz(r))==null||rf(r)==null))for(const a of r.at)add('col',r,a,`${r.size.replace(/ COLUMN$/,'')} COL: CHECK`,`${r.size.replace(/ COLUMN$/,'')} column, size or height incomplete`,'Confirm the section, height and actual number of columns.')});
+  else if(rkind(r)==='col'&&(lbft(rsz(r))==null||rf(r)==null))for(const a of r.at)add('col',r,a,`${r.size.replace(/ COLUMN$/,'')} COL: CHECK`,`${r.size.replace(/ COLUMN$/,'')} column, size or height incomplete`,r.sym?'Detected from a nearby column symbol; confirm it is a column and enter its height.':'Confirm the section, height and actual number of columns.')});
  for(const b of D.steel.bp||[])if(on(b.s))add('bp',b,b,'BP: SIZE?','Bearing plate with no size','The callout just says BP. Look for a plate detail or a note that covers it.');
  for(const l of D.steel.nav?.links||[])if(l.bad){const b=l.box,r={s:l.s,page:l.page,size:l.n+'/'+l.toS},amb=l.bad==='amb',sheet=l.bad==='sheet';
   add('ref',r,{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,b:[(b[2]-b[0])/2,(b[3]-b[1])/2]},`${l.n}/${l.toS}: ${amb?'UNRESOLVED':sheet?'NOT IN SET':'VIEW UNRESOLVED'}`,
@@ -222,7 +236,7 @@ function draw(){
  $('oth').innerHTML=o.length?`<h2>Your other markups</h2><ul class="other">${c.map(m=>`<li><b>${esc(m.s)}</b> ${esc(m.c)}</li>`).join('')}${Object.entries(g).map(([k,n])=>`<li class="soft">${esc(k)}${n>1?' × '+n:''}, no comment</li>`).join('')}</ul>`:'';
  const all=[...new Set(D.text.flatMap(t=>Object.keys(t[1])))].sort((a,b)=>order(a)-order(b));
  $('sh').innerHTML='<option value="">All sheets</option>'+all.map(s=>`<option>${esc(s)}</option>`).join('');
- list();verify();nums();notes();$('nl').hidden=!D.steel;view();
+ list();verify();nums();notes();levelsView();$('nl').hidden=$('nlv').hidden=!D.steel;view();
 }
 const STEEL=/STEEL|\bW\d+X\d|\bM?C\d+X[\d.]+|HSS|BEAM|\bBP\b|WELD|BOLT|LINTEL|COLUMN|STIFFENER|BASE PLATE|MOUNTING PLATE|POINT LOAD/i;
 function notes(){
@@ -231,7 +245,14 @@ function notes(){
  const hi=t=>{if(!q)return esc(t);let out='',i=0,l=t.toLowerCase(),j;while((j=l.indexOf(q,i))>=0){out+=esc(t.slice(i,j))+'<mark>'+esc(t.slice(j,j+q.length))+'</mark>';i=j+q.length}return out+esc(t.slice(i))};
  $('list').innerHTML=f.map(([t,p])=>{const k=Object.keys(p);return`<div class="note"><div>${hi(t)}</div><div class="soft">${esc(k.length>8?`${k.length} sheets`:k.map(x=>x+(p[x]>1?` × ${p[x]}`:'')).join(', '))}</div></div>`}).join('')||'<p>Nothing matches. Try a shorter search or all sheets.</p>';
 }
-const table=()=>['list','verify','drawing','markup'].includes(cur())?[['Sheet','Type','Size','Qty','Length','Length (ft)','Lb/ft','Weight (lb)','Source'],...live().map(r=>{const f=rf(r),w=rw(r),z=rsz(r);return[r.s,{beam:'Beam',col:'Column',plate:'Plate'}[r.kind],z,rq(r),f==null?'':ftin(f,4),f==null?'':+f.toFixed(4),lbft(z)??'',w==null?'':+w.toFixed(1),ed[rk(r)]?.f?'User-entered':r.conf?'Conflicting size — verify':r.guess?'Estimated line match — verify':r.f?'Measured from PDF':r.ref?'Section/detail only — verify':'Callout — verify length']})]:[['Sheet','Type','Size','Qty','Length','Length (ft)','Lb/ft','Weight (lb)','Subject','Date'],...D.mine.filter(m=>isBeam(m)||isCol(m)).map(m=>{const b=isBeam(m),f=b?len(m):feet(ed[m.k]?.h),w=wt(m);return[m.s,b?'Beam':'Column',m.l,qty(m)??'',f==null?'':ftin(b?feet(m.c)??f:f),f==null?'':+f.toFixed(4),lbft(m.l)??'',w==null?'':+w.toFixed(1),m.sub,m.d]})];
+function levelsView(){
+ if(!D?.steel){$('lvs').innerHTML='<p>Open a drawing set first.</p>';return}
+ const lv=levels();
+ $('lvs').innerHTML=lv.length?lv.map(l=>`<div class="lv"><span class="size">${esc(l.label||l.type||'Level')}</span><span class="num">${esc(ftin(l.ft))}</span><span class="soft">${esc(l.src)}</span>${l.src==='manual'?`<button data-lvdel="${esc(l.id)}">Remove</button>`:''}</div>`).join(''):'<p>No elevations found. Add a level above.</p>';
+}
+$('lvAdd').onclick=()=>{const t=$('lvType').value,raw=$('lvIn').value.trim();if(!raw)return;const f=window.SteelReader?.parseLen(raw)??feet(raw);if(f==null){say(`Type a length like 101'-6".`);return}const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);(ed['~lv']??=[]).push({id,type:t,label:{FTG:'T/FTG',SLAB:'T/SLAB',STEEL:'T/STEEL',FIN:'FIN FLOOR'}[t],ft:f});$('lvIn').value='';save();levelsView();list();verify();nums();say('Level added. Assign it to a column in the steel list.')};
+$('lvs').addEventListener('click',e=>{const d=e.target.dataset.lvdel;if(!d)return;ed['~lv']=(ed['~lv']||[]).filter(l=>l.id!==d);save();levelsView();list();verify();nums()});
+const table=()=>['list','verify','drawing','markup'].includes(cur())?[['Sheet','Type','Size','Qty','Length','Length (ft)','Lb/ft','Weight (lb)','Source'],...live().map(r=>{const f=rf(r),w=rw(r),z=rsz(r),src=rsrc(r)||(r.conf?'Conflicting size — verify':r.ref?'Section/detail only — verify':'Callout — verify length'),re=ed[rk(r)]?.k&&ed[rk(r)].k!==r.kind?`; reclassified to ${rkind(r)}`:'';return[r.s,{beam:'Beam',col:'Column',plate:'Plate'}[rkind(r)],z,rq(r),f==null?'':ftin(f,4),f==null?'':+f.toFixed(4),lbft(z)??'',w==null?'':+w.toFixed(1),src+re]})]:[['Sheet','Type','Size','Qty','Length','Length (ft)','Lb/ft','Weight (lb)','Subject','Date'],...D.mine.filter(m=>isBeam(m)||isCol(m)).map(m=>{const b=isBeam(m),f=b?len(m):feet(ed[m.k]?.h),w=wt(m);return[m.s,b?'Beam':'Column',m.l,qty(m)??'',f==null?'':ftin(b?feet(m.c)??f:f),f==null?'':+f.toFixed(4),lbft(m.l)??'',w==null?'':+w.toFixed(1),m.sub,m.d]})];
 const say=t=>$('msg').textContent=t;
 const P=window.pdfjsLib;if(P)P.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
 let busy=false;
@@ -344,6 +365,7 @@ $('cpdf').onclick=()=>make({clouds:1},'_VERIFY',$('cmsg'),$('cpdf'));
 $('mk').onclick=()=>make(want2,'_MARKED',$('mmsg'),$('mk'));
 $('opts').addEventListener('change',e=>{want2[e.target.dataset.o]=+e.target.checked;try{localStorage.setItem('marked:opts',JSON.stringify(want2))}catch{}});
 $('rows').addEventListener('input',e=>{const i=e.target.dataset.r;if(i==null)return;(ed[rk(D.steel.rows[i])]??={})[e.target.dataset.f]=e.target.value;save();verify();nums()});
+$('rows').addEventListener('change',e=>{const i=e.target.dataset.r,f=e.target.dataset.f;if(i==null||(f!=='k'&&f!=='lo'&&f!=='hi'))return;(ed[rk(D.steel.rows[i])]??={})[f]=e.target.value;save();list();verify();nums()});
 $('sheets').addEventListener('change',e=>{const s=e.target.dataset.on;if(s==null)return;ed['on|'+s]=e.target.checked;save();list();verify();nums()});
 $('open').onclick=()=>$('pick').click();$('pick').onchange=e=>{read(e.target.files[0]);e.target.value=''};
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drop')});addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop')});

@@ -127,3 +127,51 @@ test('standalone view on a rotated page resolves',async()=>{
  const link=result.steel.nav.links.find(l=>l.n==='3'&&l.k==='S2.0');
  assert.ok(link,'link exists');assert.equal(link.bad,'');assert.equal(link.to,2);
 });
+// ---- column symbols, elevations, levels (issue #2) ----
+test('signed architectural lengths parse',()=>{
+ assert.equal(S.parseLen('3\'-6"'),3.5);
+ assert.equal(S.parseLen('3\'-6 1/2"'),3+6.5/12);
+ assert.equal(S.parseLen('-3\'-6"'),-3.5);
+ assert.equal(S.parseLen('104\'-0 1/2"'),104+0.5/12);
+ assert.equal(S.parseLen('3\'-6'),3.5);
+ assert.equal(S.parseLen('garbage'),null);
+});
+test('elevation labels and types parse',()=>{
+ assert.deepEqual(S.elevations('T/FTG 101\'-6"')[0],{type:'FTG',label:'T/FTG',ft:101.5,txt:'T/FTG 101\'-6"'});
+ assert.equal(S.elevations('T/SLAB 104\'-0 1/2"')[0].type,'SLAB');
+ assert.equal(S.elevations('FIN FLOOR 105\'-6"')[0].type,'FIN');
+ assert.equal(S.elevations('T/STEEL 109\'-0"')[0].type,'STEEL');
+ assert.equal(S.elevations('TOP OF FOOTING 100\'-0"')[0].type,'FTG');
+ assert.equal(S.elevations('3/S2.0').length,0);
+});
+async function colPage(draw){const d=await pdfLib.PDFDocument.create();const font=await d.embedFont(pdfLib.StandardFonts.Helvetica);
+ const p=d.addPage([1000,800]);const put=(t,x,y,s=12)=>p.drawText(t,{x,y,size:s,font});
+ put('S1.0',850,45,24);put('FOUNDATION PLAN',100,720,22);put('SCALE: 1/4" = 1\'-0"',100,100,12);
+ draw(p,put);
+ const bytes=await d.save();const doc=await pdfjs.getDocument({data:bytes,isEvalSupported:false,verbosity:0}).promise;
+ const page=await doc.getPage(1);const r=await S.readPage(page,pdfjs.OPS);await doc.destroy();
+ return S.build([{...r,n:1,name:'S1.0'}])}
+const rect=p=>p.drawRectangle({x:230,y:470,width:30,height:30,borderColor:pdfLib.rgb(0,0,0),borderWidth:1});
+test('HSS callout beside a column symbol is classified as a column',async()=>{
+ const r=await colPage((p,put)=>{put('HSS6X5X5/16',200,500,16);rect(p);});
+ const row=r.steel.rows.find(x=>x.size==='HSS6X5X5/16');
+ assert.ok(row,'row exists');assert.equal(row.kind,'col');assert.ok(row.sym,'marked uncertain');
+});
+test('HSS callout with no symbol stays a beam',async()=>{
+ const r=await colPage((p,put)=>{put('HSS6X5X5/16',200,500,16);});
+ assert.equal(r.steel.rows.find(x=>x.size==='HSS6X5X5/16').kind,'beam');
+});
+test('explicit beam wording overrides a column symbol',async()=>{
+ const r=await colPage((p,put)=>{put('HSS6X5X5/16 BEAM',200,500,16);rect(p);});
+ assert.equal(r.steel.rows.find(x=>x.size==='HSS6X5X5/16').kind,'beam');
+});
+test('explicit column wording stays a column without a symbol',async()=>{
+ const r=await colPage((p,put)=>{put('HSS6X5X5/16 COLUMN',200,500,16);});
+ assert.equal(r.steel.rows.find(x=>x.size==='HSS6X5X5/16').kind,'col');
+});
+test('elevation candidates are extracted from drawing text',async()=>{
+ const r=await colPage((p,put)=>{put('T/FTG 101\'-6"',200,600,12);put('T/SLAB 104\'-0 1/2"',200,560,12);});
+ const lv=r.levels.filter(l=>l.type);
+ assert.ok(lv.some(l=>l.type==='FTG'&&l.ft===101.5),'footing level extracted');
+ assert.ok(lv.some(l=>l.type==='SLAB'&&Math.abs(l.ft-104.041666)<1e-6),'slab level extracted');
+});
