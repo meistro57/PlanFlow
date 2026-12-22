@@ -175,3 +175,11 @@ test('elevation candidates are extracted from drawing text',async()=>{
  assert.ok(lv.some(l=>l.type==='FTG'&&l.ft===101.5),'footing level extracted');
  assert.ok(lv.some(l=>l.type==='SLAB'&&Math.abs(l.ft-104.041666)<1e-6),'slab level extracted');
 });
+test('draft rows keep occurrence positions and non-zero quantities',async()=>{
+ const bytes=await fixture();const doc=await pdfjs.getDocument({data:bytes,isEvalSupported:false,verbosity:0}).promise;
+ const page=await doc.getPage(1),r=await S.readPage(page,pdfjs.OPS);
+ const result=S.build([{...r,n:1,name:r.no}]);
+ const col=result.steel.rows.find(x=>x.kind==='col');
+ assert.ok(col,'draft column row exists');assert.ok(col.q>=1,'draft quantity is not zeroed');assert.ok(col.at.length>=1,'occurrence position recorded');
+ await doc.destroy();
+});

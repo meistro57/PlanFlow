@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+- Reworked the callout check into an occurrence-level reconciliation view: each detected callout is listed with its sheet, location, member type, quantity and review state, with per-occurrence verify/ignore, filters, progress and a reconciliation CSV export.
+- Kept occurrence counts separate from member quantities; a callout can cover more than one member, and repeated details are not counted as extra physical pieces.
+- Fixed the header summary to always show draft steel totals (weight, beams, columns) when a PDF is open instead of flipping to empty Bluebeam markup totals on non-steel views.
+- Added regression coverage asserting draft quantities and occurrence positions are not silently discarded.
+
 ## v0.2.0 — view references and HSS column recognition
 
 ### Detail references
