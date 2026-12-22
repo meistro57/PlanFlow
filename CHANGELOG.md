@@ -1,10 +1,21 @@
 # Changelog
 
-## [Unreleased]
-- Reworked the structural plan and shop drawing workspaces into a shared graphite/blueprint interface with amber actions, responsive navigation, a compact project toolbar and improved data panels.
-- Added clickable version/changelog, GitHub Issues and Flow family links to both workspace headers.
-- Published the PlanFlow logo and product documentation; listed PlanFlow in the FlowCore showcase.
-- Kept PDF parsing, quantity logic, storage, drawing annotations and export scripts unchanged.
+## v0.2.0 — view references and HSS column recognition
+
+### Detail references
+- Recognize standalone numbered/alphanumeric view title bubbles from nearby title text and circle or scale geometry, inheriting the current sheet ID, so references like `3/S2.0` resolve when the destination title omits the sheet ID.
+- Distinguish missing sheets, unrecognized views and ambiguous targets; report uncertain parser results as amber `UNRESOLVED` rather than a definitive drawing error, and preserve that uncertainty in exported annotations.
+- Avoid conflation with grid bubbles, repeated view numbers and `SIM`-marked references; review sheet-title extraction to avoid city/address lines.
+
+### HSS columns and elevations
+- Classify HSS callouts beside a closed rectangle/circle column symbol (and no beam line) as columns, keeping the classification reviewable; explicit `BEAM`/`COLUMN` wording still wins.
+- Add manual member reclassification (beam/column/plate) that preserves the original callout and source location.
+- Add a persistent elevation/level manager with signed architectural feet/inches/fractions parsing and extracted `T/FTG`, `T/SLAB`, `T/STEEL` and finished-floor candidates.
+- Assign lower/upper levels (or enter a length directly) to compute a rough column height; track measured/estimated/calculated/manual provenance through quantities, weights, the verification queue and CSV. Rough heights are never cut lengths.
+
+### Known limitations
+- Column-symbol association and standalone view detection remain heuristic; ambiguous or symbol-only HSS classifications are flagged for review rather than asserted.
+- Cross-floor column matching and geometry-only column recognition (no callout) remain future work.
 
 ## v0.1.0 — initial PlanFlow development package
 - PlanFlow naming, version and navigation between plan and shop tools.
