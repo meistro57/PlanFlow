@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>PlanFlow | Shop drawing combiner</title>
+<meta name="claude:search" content="Combines a stack of steel shop drawing PDFs into one bookmarked set and adds up their parts tables. Drop in drawings to get a combined PDF, a parts list, a material summary by size with feet and weight, and a simple estimate from your own rates. Red primer header with a drawing list. Also known as a shop drawing merger, BOM combiner or steel estimating tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1413);--ink:light-dark(#211715,#f5ebe8);--soft:light-dark(#6a5853,#bda8a2);--line:light-dark(#ddd0cc,#453431);--tint:light-dark(#f6efed,#271d1b);--red:#9c3322;--link:light-dark(#9c3322,#ff9c86);--flag:light-dark(#ffe08a,#6b5210)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.mk{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;line-height:1.1;margin:0}h2{font-size:28px;font-weight:700}p{margin:0;max-width:70ch}
+.band{padding:28px max(16px,calc((100vw - 1180px)/2))}
+button,input,select{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:4px;border:1px solid var(--line);background:var(--bg);padding:6px 12px}button{cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #2f6f9f;outline-offset:2px}
+input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--red);margin:0}
+.num{font-variant-numeric:tabular-nums;text-align:right}.soft{color:var(--soft)}.flag{background:var(--flag);padding:2px 8px;border-radius:3px;font-size:15px;display:inline-block;margin-top:4px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--red);color:#fff}header h1{font-size:clamp(30px,5vw,44px);font-weight:700}header p{margin-top:6px}
+.figs{display:flex;flex-wrap:wrap;gap:14px 44px;margin:22px 0}.figs .big{font-size:clamp(34px,6vw,54px);font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.acts button{background:transparent;color:#fff;border-color:#ffffff99}.acts button:first-child{background:#fff;color:#7d2517}header :focus-visible{outline-color:#fff}
+#msg{min-height:24px;margin-top:12px}#prog{height:8px;background:#ffffff40;border-radius:4px;margin-top:8px;max-width:520px}#prog div{height:100%;width:0;background:#fff;border-radius:4px}body.drop header{box-shadow:inset 0 0 0 6px #fff}
+</style>
+<header class="band"><h1>PlanFlow · Shop drawing combiner</h1><p><a href="index.html" style="color:inherit">← Back to structural plans</a></p><p>Drop in a stack of shop drawings. Get one bookmarked PDF and one parts list, all added up.</p>
+<div class="figs" id="figs" hidden></div>
+<div class="acts"><button id="add">Add drawings</button><button id="addf">Add a folder</button><button id="clear" hidden>Clear all drawings</button></div>
+<input type="file" id="pick" accept=".pdf,application/pdf" multiple hidden><input type="file" id="pickf" webkitdirectory hidden>
+<div id="msg" role="status">You can also drop files anywhere on this page. They never leave your browser.</div><div id="prog" hidden><div></div></div></header>
+<main id="main" hidden>
+<style>
+#opts{display:flex;flex-wrap:wrap;gap:4px 28px;margin:14px 0}#opts label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+#st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 20px;margin:6px 0 16px}#st label{font-size:15px}#st input,#st select{width:100%;display:block}.acts2{display:flex;flex-wrap:wrap;gap:12px}#snote{background:var(--flag);padding:8px 12px;border-radius:4px;margin-bottom:16px}
+.go{background:var(--red);color:#fff;border-color:var(--red);font-size:19px;padding:10px 24px}
+.dw{display:grid;grid-template-columns:24px 110px minmax(0,1fr) 92px 112px 176px;gap:4px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.dw.off{opacity:.5}.mk{font-size:21px;font-weight:700}.dw input[type=text]{width:100%;text-align:right;padding:4px 8px}.dw .inf{grid-column:2/-1;font-size:15px;overflow-wrap:anywhere}.dw label.h{font-size:14px;color:var(--soft);display:block}
+.hd{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:center}
+table{border-collapse:collapse;width:100%;margin-top:14px}th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink)}th,td{padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th.num{text-align:right}th:last-child,td:last-child{padding-right:0}
+.scroll{overflow-x:auto}
+#rates{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px 20px;margin-top:16px}#rates label{font-size:15px}#rates input{width:100%;text-align:right}
+#cost{margin-top:20px;max-width:560px}#cost div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line)}#cost .t{font-size:26px;font-weight:700;border-bottom:0}
+dialog{width:min(1150px,95vw);max-height:93vh;border:0;border-radius:6px;background:var(--bg);color:var(--ink);padding:16px}dialog::backdrop{background:#000a}dialog canvas{width:100%;height:auto;background:#fff;margin-top:12px;display:block}
+@media(max-width:700px){.dw{grid-template-columns:24px minmax(0,1fr) auto}.dw .w{grid-column:3;grid-row:1}.dw .ds{grid-column:2/-1}.dw .hr{grid-column:2;max-width:130px}.dw .sh{grid-column:2/-1}.dw .hr{grid-column:2/-1}table{font-size:14px}th,td{padding-right:10px}}
+</style>
+<div class="band"><h2>Make the PDF</h2><div id="opts"><label><input type="checkbox" id="o-sum"> Summary page in front</label><label><input type="checkbox" id="o-fab"> Leave out FOR FAB stamps <span id="nfab" class="soft"></span></label></div>
+<div id="st"><label for="o-st">Stamp each drawing<select id="o-st"><option value="">No stamp</option><option value="fab">FOR FAB, with date and time</option><option value="est">FOR ESTIMATING ONLY</option></select></label><label for="o-who">Stamped by (optional)<input type="text" id="o-who" autocomplete="name"></label><label for="o-name">File name<input type="text" id="o-name" placeholder="Combined drawings"></label></div><p id="snote" hidden></p>
+<div class="acts2"><button class="go" id="make">Make one combined PDF</button><button id="sep">Separate PDFs in a zip</button></div><p class="soft" id="mmsg" role="status" style="margin-top:10px"></p></div>
+<div class="band" style="padding-top:0"><div class="hd"><h2>Drawings</h2><label class="soft">Order <select id="sort"><option value="mark">By mark</option><option value="file">By file name</option><option value="lb">Heaviest first</option></select></label></div><div id="list"></div></div>
+<div class="band" style="background:var(--tint)"><div class="hd"><h2>Material by size</h2><button id="cmat">Download CSV</button></div><div class="scroll"><table><thead><tr><th>Size</th><th>Grade</th><th class="num">Pieces</th><th class="num">Total</th><th class="num">Longest</th><th class="num">Weight</th></tr></thead><tbody id="mat"></tbody></table></div></div>
+<div class="band"><h2>Estimate</h2><p style="margin-top:8px">Type your own rates. Nothing is filled in for you. Shop hours come from the drawing list above, or from hours per ton if you leave those blank.</p><div id="rates"></div><div id="cost"></div></div>
+<div class="band" style="background:var(--tint)"><div class="hd"><h2>Every part</h2><button id="cpart">Download CSV</button></div><div class="scroll"><table><thead><tr><th>Drawing</th><th>Part</th><th class="num">Qty</th><th>Description</th><th class="num">Length</th><th>Grade</th><th class="num">Weight</th></tr></thead><tbody id="parts"></tbody></table></div></div>
+</main>
+<dialog id="dlg"><div class="hd"><h2 id="dt"></h2><button id="dx">Close</button></div><canvas id="cv"></canvas></dialog>
+<script src="pdf.min.js"></script><script src="pdf-lib.min.js"></script><script src="steel.js"></script><script src="cloud.js"></script><script src="shop.js"></script>
+<script>{
+const $=i=>document.getElementById(i),P=window.pdfjsLib,L=window.PDFLib,SD=window.ShopDrawing;if(P)P.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),lb=n=>n.toLocaleString('en-US',{maximumFractionDigits:n<1000?2:0}),pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`,usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'}),nat=(a,b)=>a.localeCompare(b,'en',{numeric:true});
+let S=[],busy=false,uid=0;                     // one entry per sheet
+const K='shop-combiner2';let mem={opt:{sum:1,fab:0,stamp:'',who:''},rate:{},sort:'mark'};try{const m=JSON.parse(localStorage.getItem(K));if(m)mem={...mem,...m,opt:{...mem.opt,...m.opt}}}catch{}
+const keep=()=>{try{localStorage.setItem(K,JSON.stringify(mem))}catch{}};
+const RATES=[['mat','Material, $ per lb'],['waste','Waste, %'],['hpt','Shop hours per ton'],['shop','Shop rate, $ per hour'],['fin','Finish, $ per lb'],['mark','Markup, %']];
+const on=()=>S.filter(s=>s.on),title=s=>s.r.asm[0]?.mark||s.r.sheet||s.f.name.replace(/\.pdf$/i,''),desc=s=>{const a=s.r.asm[0];if(!a)return'';const m=a.parts.reduce((x,p)=>!x||(p.tot||0)>(x.tot||0)?p:x,null);return[a.desc,m?.desc].filter((x,i,q)=>x&&q.indexOf(x)===i).join(', ')},wt=s=>s.r.sum||0,parts=()=>on().flatMap(s=>s.r.asm.flatMap(a=>a.parts.map(p=>({...p,s,a}))));
+const say=t=>$('msg').textContent=t;
+async function add(files){
+ if(busy)return;files=[...files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');if(!files.length)return say('No PDFs in that. Pick PDF files.');if(!P||!L||!SD)return say('The PDF reader did not load. Refresh the page and try again.');
+ busy=true;$('prog').hidden=false;const bad=[];let skip=0,got=0;
+ for(const[i,f]of files.entries()){say(`Reading ${i+1} of ${files.length}: ${f.name}`);$('prog').firstChild.style.width=(i+1)/files.length*100+'%';
+  if(S.some(s=>s.f.name===f.name&&s.f.size===f.size&&s.f.lastModified===f.lastModified)){skip++;continue}
+  try{const buf=await f.arrayBuffer(),lib=await L.PDFDocument.load(buf.slice(0),{updateMetadata:false}),d=await P.getDocument({data:new Uint8Array(buf),isEvalSupported:false,verbosity:0}).promise;
+   for(let n=1;n<=d.numPages;n++){const p=await d.getPage(n),r=await SD.readSheet(p,P.OPS);S.push({id:++uid,f,n,of:d.numPages,r,on:true,hrs:'',fab:fabs(lib.getPages()[n-1]).length});got++;p.cleanup()}await d.destroy()
+  }catch(e){bad.push(`${f.name} (${/encrypt|password/i.test(e?.name+e?.message)?'locked':'could not be read'})`)}
+  await new Promise(r=>setTimeout(r))}
+ dupes();busy=false;$('prog').hidden=true;draw();say([pl(got,'sheet')+' added.',skip&&`${pl(skip,'file')} already here, skipped.`,bad.length&&`Not added: ${bad.join(', ')}.`].filter(Boolean).join(' '))}
+// FOR FAB stamps on a page
+function fabs(page){const N=L.PDFName,a=page.node.Annots(),o=[];if(!a)return o;const tx=v=>v?.decodeText?v.decodeText():'';for(let i=0;i<a.size();i++){const q=a.lookup(i);if(!(q instanceof L.PDFDict)||q.lookup(N.of('Subtype'))!==N.of('Stamp'))continue;if(/\bfab/i.test(['Subj','Name','Contents','NM'].map(k=>tx(q.lookup(N.of(k)))).join(' ')))o.push(i)}return o}
+// same mark twice: keep the newest revision on, turn the others off
+function dupes(){const g=new Map();for(const s of S){s.dup='';const k=title(s).toUpperCase()+'|'+(s.of>1?s.n:'');(g.get(k)||g.set(k,[]).get(k)).push(s)}
+ for(const L of g.values()){if(L.length<2)continue;const b=[...L].sort((a,b)=>nat(b.r.rev||'',a.r.rev||'')||b.f.lastModified-a.f.lastModified)[0];for(const s of L){if(s===b){s.dup=`Same mark in ${pl(L.length,'file')}. Using this one${s.r.rev?`, rev ${s.r.rev}`:''}.`}else{if(!s.touched)s.on=false;s.dup=`Another copy of ${title(s)}${s.r.rev?`, rev ${s.r.rev}`:''}. Left out so it is not counted twice.`}}}}
+const sorted=()=>[...S].sort((a,b)=>mem.sort==='file'?nat(a.f.name,b.f.name)||a.n-b.n:mem.sort==='lb'?wt(b)-wt(a):nat(title(a),title(b))||nat(b.r.rev,a.r.rev)||a.n-b.n);
+function draw(){
+ $('main').hidden=$('figs').hidden=$('clear').hidden=!S.length;if(!S.length)return;
+ $('list').innerHTML=sorted().map(s=>`<div class="dw${s.on?'':' off'}"><input type="checkbox" data-on="${s.id}"${s.on?' checked':''} aria-label="Include ${esc(title(s))}"><div class="mk">${esc(title(s))}</div><div class="ds">${esc(desc(s))}</div><div class="num w">${wt(s)?lb(wt(s))+' lb':''}</div><div class="hr"><label class="h" for="h${s.id}">Shop hours</label><input type="text" inputmode="decimal" id="h${s.id}" data-h="${s.id}" value="${esc(s.hrs)}"></div><div class="sh"><button data-see="${s.id}">View</button> <button data-rm="${s.id}" aria-label="Remove ${esc(title(s))}">Remove</button></div><div class="inf"><span class="soft">${esc([s.r.asm[0]?.finish||s.r.tb.coating,s.r.rev&&'rev '+s.r.rev,s.f.name+(s.of>1?`, page ${s.n}`:'')].filter(Boolean).join(' · '))}</span>${[s.dup,...s.r.warn].filter(Boolean).map(w=>`<br><span class="flag">${esc(w)}</span>`).join('')}</div></div>`).join('');
+ nums()}
+function nums(){
+ const A=on(),Q=parts(),W=A.reduce((a,s)=>a+wt(s),0),M=SD.material(Q),warn=A.filter(s=>s.r.warn.length).length;
+ $('figs').innerHTML=[[A.length,A.length===1?'drawing':'drawings'],[lb(W)+' lb',`${(W/2000).toFixed(2)} tons`],[Q.reduce((a,p)=>a+p.qty,0),'pieces to cut'],...(warn?[[warn,warn===1?'drawing to check':'drawings to check']]:[])].map(x=>`<div><div class="big">${esc(x[0])}</div>${esc(x[1])}</div>`).join('');
+ const nf=A.reduce((a,s)=>a+s.fab,0);$('nfab').textContent=nf?`(${nf} found)`:'(none found)';
+ const F=mem.opt.stamp==='fab',has=F&&!mem.opt.fab?A.filter(s=>s.fab).length:0,tight=mem.opt.stamp?A.filter(s=>s.r.spot&&!s.r.spot.ok).map(title):[],t=[has&&`${pl(has,'drawing')} already ${has===1?'has':'have'} a FOR FAB stamp. ${has===1?'It keeps its':'They keep their'} original date and will not be stamped again.`,F&&warn&&`${pl(warn,'drawing')} still ${warn===1?'has a warning':'have warnings'} in the list below. Check before you release ${warn===1?'it':'them'}.`,tight.length&&`No clear space for the stamp on ${tight.join(', ')}, so it will cover something.`].filter(Boolean);$('snote').hidden=!t.length;$('snote').textContent=t.join(' ');
+ $('mat').innerHTML=M.map(m=>`<tr><td><b>${esc(m.size)}</b></td><td>${esc(m.grade)}</td><td class="num">${m.n}</td><td class="num">${m.plate?(m.sf?m.sf.toFixed(2)+' sq ft':''):m.ft?esc(SD.ftin(m.ft)):''}</td><td class="num">${m.max?esc(SD.ftin(m.max)):''}</td><td class="num">${lb(m.lb)} lb</td></tr>`).join('')||'<tr><td colspan="6">No parts read yet.</td></tr>';
+ $('parts').innerHTML=sorted().filter(s=>s.on).flatMap(s=>s.r.asm.flatMap(a=>a.parts.map(p=>`<tr><td><b>${esc(a.mark||title(s))}</b></td><td>${esc(p.mark)}</td><td class="num">${p.qty}</td><td>${esc(p.desc)}</td><td class="num">${esc(p.len)}</td><td>${esc(p.grade)}</td><td class="num">${p.tot==null?'':lb(p.tot)}</td></tr>`))).join('');
+ cost(W,A)}
+function cost(W,A){const r=k=>{const v=parseFloat(mem.rate[k]);return isFinite(v)?v:null},T=W/2000,typed=A.filter(s=>parseFloat(s.hrs)>0),bare=A.filter(s=>!(parseFloat(s.hrs)>0)),h1=typed.reduce((a,s)=>a+parseFloat(s.hrs),0),h2=r('hpt')!=null?bare.reduce((a,s)=>a+wt(s),0)/2000*r('hpt'):0,h=h1+h2,o=[];
+ if(r('mat')!=null)o.push([`Material, ${lb(W*(1+(r('waste')||0)/100))} lb`+(r('waste')?` with ${r('waste')}% waste`:''),W*(1+(r('waste')||0)/100)*r('mat')]);
+ if(h&&r('shop')!=null)o.push([`Shop labor, ${h.toFixed(1)} hours`,h*r('shop')]);if(r('fin')!=null)o.push([`Finish, ${lb(W)} lb`,W*r('fin')]);
+ const sub=o.reduce((a,x)=>a+x[1],0);if(sub&&r('mark'))o.push([`Markup, ${r('mark')}%`,sub*r('mark')/100]);const tot=o.reduce((a,x)=>a+x[1],0);
+ const miss=h1&&r('hpt')==null&&bare.length?`<p class="soft">${pl(bare.length,'drawing')} ${bare.length===1?'has':'have'} no shop hours.</p>`:h&&r('shop')==null?`<p class="soft">${h.toFixed(1)} shop hours so far. Add a shop rate to price them.</p>`:'';
+ $('cost').innerHTML=o.map(x=>`<div><span>${esc(x[0])}</span><b class="num">${usd(x[1])}</b></div>`).join('')+(tot?`<div class="t"><span>Total</span><span class="num">${usd(tot)}</span></div><p class="soft">${usd(tot/W)} per lb. No freight, erection, bolts or tax.</p>`:'')+miss}
+$('rates').innerHTML=RATES.map(([k,t])=>`<label for="r-${k}">${t}<input id="r-${k}" data-r="${k}" inputmode="decimal" value="${esc(mem.rate[k]??'')}"></label>`).join('');
+mem.opt.stamp='';$('o-st').value=mem.opt.stamp;$('o-who').value=mem.opt.who;$('o-st').onchange=e=>{mem.opt.stamp=e.target.value;keep();nums()};$('o-who').oninput=e=>{mem.opt.who=e.target.value;keep()};
+for(const k of['sum','fab']){$('o-'+k).checked=!!mem.opt[k];$('o-'+k).onchange=e=>{mem.opt[k]=+e.target.checked;keep();nums()}}
+$('sort').value=mem.sort;$('sort').onchange=e=>{mem.sort=e.target.value;keep();draw()};
+$('rates').addEventListener('input',e=>{mem.rate[e.target.dataset.r]=e.target.value;keep();nums()});
+$('list').addEventListener('input',e=>{const d=e.target.dataset;if(d.h){S.find(s=>s.id==d.h).hrs=e.target.value;nums()}});
+$('list').addEventListener('change',e=>{const d=e.target.dataset;if(d.on){const s=S.find(s=>s.id==d.on);s.on=e.target.checked;s.touched=1;e.target.closest('.dw').classList.toggle('off',!s.on);nums()}});
+$('list').addEventListener('click',async e=>{const rm=e.target.dataset.rm;if(rm){const s=S.find(s=>s.id==rm);S=S.filter(x=>x!==s);const g=S.filter(x=>title(x)===title(s));if(g.length===1&&!g[0].touched)g[0].on=true;dupes();draw();say(`Removed ${title(s)}${s.r.rev?`, rev ${s.r.rev}`:''}.${g.length===1&&g[0].on?` ${title(g[0])}${g[0].r.rev?`, rev ${g[0].r.rev}`:''} is now the one being used.`:''}`);return}const s=S.find(s=>s.id==e.target.dataset.see);if(!s)return;try{const d=await P.getDocument({data:new Uint8Array(await s.f.arrayBuffer()),isEvalSupported:false,verbosity:0}).promise,p=await d.getPage(s.n),v=p.getViewport({scale:1}),q=p.getViewport({scale:Math.min(2,2200/v.width)}),c=$('cv');c.width=q.width;c.height=q.height;$('dt').textContent=title(s);$('dlg').showModal();await p.render({canvasContext:c.getContext('2d'),viewport:q}).promise;d.destroy()}catch{say('That drawing could not be shown.')}});
+$('dx').onclick=()=>$('dlg').close();
+$('add').onclick=()=>$('pick').click();$('addf').onclick=()=>$('pickf').click();for(const i of['pick','pickf'])$(i).onchange=e=>{const f=[...e.target.files];e.target.value='';add(f)};
+$('clear').onclick=()=>{if(busy)return;const n=S.length;S=[];for(const i of['list','mat','parts','cost','figs'])$(i).innerHTML='';$('cv').width=$('cv').height=0;$('mmsg').textContent='';$('o-name').value='';draw();say(`Cleared ${pl(n,'drawing')} from memory. Your rates are still saved.`)};
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drop')});addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop')});
+addEventListener('drop',async e=>{e.preventDefault();document.body.classList.remove('drop');const it=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry?.()).filter(Boolean);if(!it.some(x=>x.isDirectory))return add(e.dataTransfer.files);
+ const o=[],walk=async x=>{if(x.isFile)o.push(await new Promise((a,b)=>x.file(a,b)));else{const r=x.createReader();for(;;){const q=await new Promise((a,b)=>r.readEntries(a,b));if(!q.length)break;for(const y of q)await walk(y)}}};for(const x of it)await walk(x);add(o)});
+async function save(filename,data){if(window.claude?.use){const d=await claude.use('downloads');if(!d)throw Error('Downloads are not available here. Open this page on a computer.');await d.save({filename,data})}else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click()}}
+const fname=()=>($('o-name').value.replace(/[^\w .()-]+/g,' ').trim()||'Combined drawings');
+const csv=async(n,rows)=>{try{await save(`${fname()} ${n}.csv`,new Blob(['\ufeff'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n')],{type:'text/csv'}))}catch(e){say(e?.code==='declined'?'Download canceled.':e?.message||'The file was not saved.')}};
+$('cmat').onclick=()=>csv('material',[['Size','Grade','Pieces','Total feet','Total length','Plate sq ft','Longest','Weight (lb)'],...SD.material(parts()).map(m=>[m.size,m.grade,m.n,m.ft?m.ft.toFixed(3):'',m.ft?SD.ftin(m.ft):'',m.sf?m.sf.toFixed(3):'',m.max?SD.ftin(m.max):'',m.lb.toFixed(2)])]);
+$('cpart').onclick=()=>csv('parts',[['Drawing','Assembly','Rev','Part','Qty','Description','Length','Length (ft)','Grade','Each (lb)','Total (lb)','Finish','File'],...parts().map(p=>[title(p.s),p.a.mark,p.s.r.rev,p.mark,p.qty,p.desc,p.len,p.ft?p.ft.toFixed(4):'',p.grade,p.each,p.tot,p.a.finish,p.s.f.name])]);
+// ---- output ----
+const stampText=()=>{const d=new Date();return d.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'})};
+// a real stamp annotation, so it can be moved or deleted in Bluebeam
+function stamp(d,p,sp,kind,when,who,reg,bold){const N=L.PDFName,c=d.context,a=((p.getRotation().angle%360)+360)%360,b=p.getCropBox(),f=v=>+v.toFixed(2),map=(x,y)=>a===90?[b.x+y,b.y+x]:a===180?[b.x+b.width-x,b.y+y]:a===270?[b.x+b.width-y,b.y+b.height-x]:[b.x+x,b.y+b.height-y];
+ const{x,y,w,h,z}=sp,q=[map(x,y),map(x+w,y+h)],r=[Math.min(q[0][0],q[1][0]),Math.min(q[0][1],q[1][1]),Math.max(q[0][0],q[1][0]),Math.max(q[0][1],q[1][1])].map(f),o=map(0,0),e=map(1,0),u=map(0,-1),M=[e[0]-o[0],e[1]-o[1],u[0]-o[0],u[1]-o[1]].map(f).join(' ');
+ const line=(t,font,F,size,yy)=>{let s=size*z,W=font.widthOfTextAtSize(t,s);if(W>w*.94){s*=w*.94/W;W=w*.94}const g=map(x+(w-W)/2,yy).map(f);return`BT /${F} ${f(s)} Tf ${M} ${g[0]} ${g[1]} Tm (${t.replace(/([()\\])/g,'\\$1')}) Tj ET\n`},fab=kind==='fab',T=fab?'FOR FAB':'FOR ESTIMATING ONLY',by=who.replace(/[^\x20-\x7e]/g,'').trim();
+ const body=`1 0 0 RG 1 0 0 rg ${f(2*z)} w ${f(r[0]+z)} ${f(r[1]+z)} ${f(r[2]-r[0]-2*z)} ${f(r[3]-r[1]-2*z)} re S\n`+line(T,bold,'B',32,y+(by?30:35)*z)+line(when,reg,'R',by?15:20,y+(by?48:62)*z)+(by?line('By '+by,reg,'R',13,y+64*z):'');
+ const ap=c.register(c.stream(body,{Type:'XObject',Subtype:'Form',FormType:1,BBox:r,Resources:{Font:{B:bold.ref,R:reg.ref}}})),X=L.PDFHexString,now=L.PDFString.fromDate(new Date());
+ p.node.addAnnot(c.register(c.obj({Type:'Annot',Subtype:'Stamp',Rect:r,Name:T,Subj:X.fromText(T),T:X.fromText(by||'Shop drawing combiner'),Contents:X.fromText(''),CreationDate:now,M:now,F:4,NM:L.PDFString.of('stamp-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)),AP:{N:ap}})))}
+// shared by both buttons: clean and stamp one page. Returns what happened.
+function finish(d,p,s,when,reg,bold){const o={cut:0,st:0,had:0};if(mem.opt.fab)for(const k of fabs(p).reverse()){p.node.Annots().remove(k);o.cut++}
+ if(mem.opt.stamp){if(mem.opt.stamp==='fab'&&fabs(p).length)o.had++;else{const c=p.getCropBox(),a=p.getRotation().angle%180,W=a?c.height:c.width,H=a?c.width:c.height,z=Math.max(.7,Math.min(3,H/792));stamp(d,p,s.r.spot||{x:W-407*z,y:H*.55,w:288*z,h:72*z,z},mem.opt.stamp,when,mem.opt.who||'',reg,bold);o.st++}}return o}
+const tally=(t)=>[t.st&&`${pl(t.st,'drawing')} stamped ${mem.opt.stamp==='fab'?'FOR FAB':'FOR ESTIMATING ONLY'}`,t.had&&`${t.had} already stamped, left as ${t.had===1?'it was':'they were'}`,t.cut&&`${pl(t.cut,'old FOR FAB stamp')} left out`].filter(Boolean).map(x=>', '+x).join('');
+async function run(btn,work){const m=$('mmsg'),A=sorted().filter(s=>s.on);if(!A.length){m.textContent='Turn on at least one drawing.';return}for(const i of['make','sep'])$(i).disabled=true;try{await work(A,m)}catch(e){m.textContent=e?.code==='declined'?'Download canceled.':e?.message||'The PDF could not be made.'}finally{for(const i of['make','sep'])$(i).disabled=false}}
+$('make').onclick=()=>run('make',async(A,m)=>{
+ const {PDFDocument,StandardFonts,rgb}=L,d=await PDFDocument.create(),reg=await d.embedFont(StandardFonts.Helvetica),bold=await d.embedFont(StandardFonts.HelveticaBold),cache=new Map(),when=stampText(),t={cut:0,st:0,had:0};
+ const safe=t=>String(t??'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[^\x20-\x7e\xa0-\xff]/g,'');
+ const front=mem.opt.sum?summary(d,A,reg,bold,rgb,safe):0;
+ for(const[i,s]of A.entries()){m.textContent=`Adding ${i+1} of ${A.length}`;if(!cache.has(s.f))cache.set(s.f,await PDFDocument.load(await s.f.arrayBuffer(),{updateMetadata:false}));
+  const[p]=await d.copyPages(cache.get(s.f),[s.n-1]);d.addPage(p);const o=finish(d,p,s,when,reg,bold);for(const k in t)t[k]+=o[k];if(i%8===7)await new Promise(r=>setTimeout(r))}
+ const bytes=await d.save({useObjectStreams:true}),kids=A.map((s,i)=>({t:[title(s),desc(s)].filter(Boolean).join(' - '),page:front+i+1})),r=await VerifyClouds.write(L,bytes,{outline:[...(front?[{t:'Summary',page:1,bold:1}]:[]),...kids],labels:[...Array.from({length:front},(_,i)=>front>1?`Summary ${i+1}`:'Summary'),...A.map(title)]},(n,x,y)=>[x,y]);
+ await save(fname()+'.pdf',new Blob([r.bytes],{type:'application/pdf'}));m.textContent=`Done. ${pl(A.length,'drawing')}${front?' and a summary':''} in one PDF${tally(t)}. Your original files are not changed.`});
+// one PDF per file, same names, zipped. Only the pages that are turned on.
+$('sep').onclick=()=>run('sep',async(A,m)=>{
+ const {PDFDocument,StandardFonts}=L,g=new Map(),out=[],when=stampText(),t={cut:0,st:0,had:0},used=new Set();for(const s of A)(g.get(s.f)||g.set(s.f,[]).get(s.f)).push(s);let i=0;
+ for(const[f,list]of g){m.textContent=`Working on ${++i} of ${g.size}`;const d=await PDFDocument.load(await f.arrayBuffer(),{updateMetadata:false}),reg=await d.embedFont(StandardFonts.Helvetica),bold=await d.embedFont(StandardFonts.HelveticaBold),P=d.getPages();for(const s of list){const o=finish(d,P[s.n-1],s,when,reg,bold);for(const k in t)t[k]+=o[k]}
+  for(let n=P.length;n>=1;n--)if(!list.some(s=>s.n===n))d.removePage(n-1);let nm=f.name;for(let k=2;used.has(nm.toLowerCase());k++)nm=f.name.replace(/(\.pdf)?$/i,` (${k}).pdf`);used.add(nm.toLowerCase());out.push([nm,await d.save({useObjectStreams:true})]);await new Promise(r=>setTimeout(r))}
+ await save(fname()+'.zip',zip(out));m.textContent=`Done. ${pl(out.length,'PDF')} in a zip, with the same file names${tally(t)}. Your original files are not changed.`});
+function zip(files){const T=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0}),crc=b=>{let c=~0;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return~c>>>0},E=new TextEncoder(),D=new Date(),tm=D.getHours()<<11|D.getMinutes()<<5|D.getSeconds()>>1,dt=(D.getFullYear()-1980)<<9|(D.getMonth()+1)<<5|D.getDate(),body=[],dir=[];let off=0,ds=0;
+ const rec=(sig,v)=>{const b=new Uint8Array(4+v.reduce((a,x)=>a+x[0],0)),w=new DataView(b.buffer);w.setUint32(0,sig,true);let o=4;for(const[n,x]of v){n===2?w.setUint16(o,x,true):w.setUint32(o,x,true);o+=n}return b};
+ for(const[name,b]of files){const n=E.encode(name),c=crc(b),com=[[2,20],[2,0x800],[2,0],[2,tm],[2,dt],[4,c],[4,b.length],[4,b.length],[2,n.length],[2,0]],h=rec(0x04034b50,com),q=rec(0x02014b50,[[2,20],...com,[2,0],[2,0],[2,0],[4,0],[4,off]]);body.push(h,n,b);dir.push(q,n);off+=h.length+n.length+b.length;ds+=q.length+n.length}
+ return new Blob([...body,...dir,rec(0x06054b50,[[2,0],[2,0],[2,files.length],[2,files.length],[4,ds],[4,off],[2,0]])],{type:'application/zip'})}
+function summary(d,A,reg,bold,rgb,safe){const W=1224,H=792,M=48,red=rgb(.61,.2,.13),ink=rgb(.13,.09,.08),gr=rgb(.42,.35,.33);let p,y,n=0;
+ const t=(s,x,yy,z=11,f=reg,c=ink,r)=>{s=safe(s);p.drawText(s,{x:r?x-f.widthOfTextAtSize(s,z):x,y:yy,size:z,font:f,color:c})},fit=(s,w,z=11,f=reg)=>{s=safe(s);if(f.widthOfTextAtSize(s,z)<=w)return s;while(s&&f.widthOfTextAtSize(s+'...',z)>w)s=s.slice(0,-1);return s+'...'};
+ const top=()=>{p=d.insertPage(n,[W,H]);n++;p.drawRectangle({x:0,y:H-74,width:W,height:74,color:red});t(fname(),M,H-48,28,bold,rgb(1,1,1));y=H-112};top();
+ const TW=A.reduce((a,s)=>a+wt(s),0),Q=A.flatMap(s=>s.r.asm.flatMap(a=>a.parts));t(`${pl(A.length,'drawing')}, ${Q.reduce((a,x)=>a+x.qty,0)} pieces, ${lb(TW)} lb (${(TW/2000).toFixed(2)} tons)`,M,y,17,bold);y-=34;
+ const table=(h,cols,rows)=>{const head=()=>{t(h,M,y,16,bold,red);y-=22;cols.forEach(c=>t(c[0],M+c[1],y,11,bold,gr,c[2]));y-=6;p.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:1,color:ink});y-=16};if(y<140)top();head();for(const r of rows){if(y<48){top();head()}r.forEach((v,i)=>t(cols[i][3]?fit(v,cols[i][3]):v,M+cols[i][1],y,11,i?reg:bold,ink,cols[i][2]));y-=17}y-=18};
+ table('Material by size',[['Size',0,0,340],['Grade',360,0,120],['Pieces',560,1],['Total',720,1],['Longest',880,1],['Weight, lb',1128,1]],SD.material(Q).map(m=>[m.size,m.grade,String(m.n),m.plate?(m.sf?m.sf.toFixed(2)+' sq ft':''):m.ft?SD.ftin(m.ft):'',m.max?SD.ftin(m.max):'',lb(m.lb)]));
+ table('Drawings',[['Mark',0,0,110],['Rev',120],['Description',170,0,380],['Finish',570,0,300],['Pieces',940,1],['Weight, lb',1128,1]],A.map(s=>[title(s),s.r.rev||'',desc(s),s.r.asm[0]?.finish||s.r.tb.coating||'',String(s.r.asm.flatMap(a=>a.parts).reduce((a,x)=>a+x.qty,0)),lb(wt(s))]));return n}
+window.claude?.hot?.snapshot?.(()=>({}));window.claude?.hot?.ready?.(()=>{});
+}</script></body></html>
