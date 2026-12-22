@@ -10,7 +10,7 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-E7AA45?style=flat-square"></a>
   <a href="https://github.com/meistro57/FlowCore"><img alt="Flow family" src="https://img.shields.io/badge/ecosystem-FlowCore-0C769D?style=flat-square"></a>
 </p>
-<p align="center"><a href="#quick-start">Quick start</a> · <a href="#workspaces">Workspaces</a> · <a href="#review-before-use">Review before use</a> · <a href="https://github.com/meistro57/PlanFlow/issues">Issues</a></p>
+<p align="center"><a href="https://meistro57.github.io/PlanFlow/">Launch app ↗</a> · <a href="#quick-start">Quick start</a> · <a href="#workspaces">Workspaces</a> · <a href="#review-before-use">Review before use</a> · <a href="https://github.com/meistro57/PlanFlow/issues">Issues</a></p>
 
 ---
 
@@ -51,7 +51,9 @@ It is part of the [Flow product family](https://github.com/meistro57/FlowCore), 
 
 ## Quick start
 
-No build step, package installation or application server is required. Clone the repository and serve its files over HTTP:
+**[Launch PlanFlow in your browser →](https://meistro57.github.io/PlanFlow/)**
+
+No build step, package installation or application server is required. For offline/local development, clone the repository and serve its files over HTTP:
 
 ```bash
 git clone https://github.com/meistro57/PlanFlow.git

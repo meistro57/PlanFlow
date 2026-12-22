@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+- Reworked the structural plan and shop drawing workspaces into a shared graphite/blueprint interface with amber actions, responsive navigation, a compact project toolbar and improved data panels.
+- Added clickable version/changelog, GitHub Issues and Flow family links to both workspace headers.
+- Published the PlanFlow logo and product documentation; listed PlanFlow in the FlowCore showcase.
+- Kept PDF parsing, quantity logic, storage, drawing annotations and export scripts unchanged.
+
 ## v0.1.0 — initial PlanFlow development package
 - PlanFlow naming, version and navigation between plan and shop tools.
 - Standard section parsing accepts spaced designations and common CAD multiplication glyphs.

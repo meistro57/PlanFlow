@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>PlanFlow | Structural plan intelligence</title>
-<meta name="claude:search" content="Reads a structural or architectural drawing PDF and drafts a steel list from it: beam sizes with measured lengths, column callouts and weights, by sheet. Also opens Bluebeam Revu markup XML files, checks markups against the callouts, and searches the drawing notes. Red primer header with beam-length bars. Also known as a steel takeoff tool, quantity takeoff or PDF takeoff reader.">
+<meta name="claude:search" content="Reads a structural or architectural drawing PDF and drafts a steel list from it: beam sizes with measured lengths, column callouts and weights, by sheet. Also opens Bluebeam Revu markup XML files, checks markups against the callouts, and searches the drawing notes. Blueprint-inspired engineering workspace with beam-length bars. Also known as a steel takeoff tool, quantity takeoff or PDF takeoff reader.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -17,7 +17,8 @@ button{cursor:pointer;font-weight:600}:focus-visible{outline:3px solid var(--ste
 .num{font-variant-numeric:tabular-nums;text-align:right}.soft{color:var(--soft)}.flag{background:var(--flag);padding:1px 7px;border-radius:3px;font-size:14px;font-weight:600}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><link rel="stylesheet" href="planflow.css">
+</head><body class="pf-app pf-plans">
 <style>
 header{background:var(--red);color:#fff}
 header .version{font:600 13px system-ui;vertical-align:middle;border:1px solid #ffffff70;border-radius:4px;padding:4px 8px;margin-left:8px}header .tagline{opacity:.88;font-size:16px;margin-top:5px}header h1{font-size:clamp(30px,5vw,44px);font-weight:700;overflow-wrap:anywhere}
@@ -33,7 +34,14 @@ nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;padding:13
 nav a[aria-current]{border-color:var(--red)}
 </style>
 <header class="band">
-<h1>PlanFlow <span class="version">v0.1.0</span></h1><p class="tagline">Structural plan intelligence</p><div class="file" id="file"></div>
+<div class="pf-topbar">
+  <div class="pf-identity"><span class="pf-mark" aria-hidden="true"></span><div class="pf-title"><h1>Plan<span class="pf-flow">Flow</span></h1><p class="tagline">Structural plan intelligence</p></div></div>
+  <div class="pf-header-links" role="group" aria-label="PlanFlow project links">
+    <a class="pf-release" href="https://github.com/meistro57/PlanFlow/blob/main/CHANGELOG.md" title="Read the PlanFlow changelog" aria-label="Version 0.1.0, read changelog">v0.1.0 · Changelog ↗</a>
+    <a href="https://github.com/meistro57/PlanFlow/issues">Issues ↗</a>
+    <a href="https://meistro57.github.io/FlowCore/">Flow family ↗</a>
+  </div>
+</div><div class="file" id="file"></div>
 <div class="figs" id="figs"></div>
 <div class="acts"><button id="open">Open PDF or Bluebeam XML</button><button id="copy">Copy for Excel</button><button id="csv">Download CSV</button><button id="wipe">Clear drawing</button><a class="shop-link" href="combine.html">Shop drawing combiner ↗</a></div><div id="wq" hidden><p>Clear this drawing from the page and from this browser's saved copy?</p><div class="acts"><button id="w1">Clear it, keep my checks and sizes</button><button id="w2">Clear everything</button><button id="w0">Cancel</button></div></div>
 <input type="file" id="pick" accept=".pdf,.xml,.txt,application/pdf,text/xml" hidden>

@@ -1,0 +1,154 @@
+/* PlanFlow presentation layer: shared by both workspaces. Existing parsing,
+   PDF, storage, estimates and annotation logic are deliberately untouched. */
+:root {
+  color-scheme: dark;
+  --bg: light-dark(#e9eef4,#0b111a);
+  --ink: light-dark(#182738,#e6edf5);
+  --soft: light-dark(#526478,#9aaabc);
+  --line: light-dark(#c2cddb,#2b3b4d);
+  --tint: light-dark(#f5f7fa,#131d29);
+  --panel: light-dark(#fff,#151f2b);
+  --panel-raised: light-dark(#f6f9fc,#1a2837);
+  --red: light-dark(#255d92,#3977ac);
+  --link: light-dark(#245f99,#8ec6f1);
+  --steel: light-dark(#246aa4,#81b9e7);
+  --flag: light-dark(#fff0c1,#59451f);
+  --amber: light-dark(#9a5c08,#ffc46c);
+  --action: #f6b84f;
+  --action-ink: #222019;
+  --shadow: 0 8px 22px #02081320;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+body.pf-app {
+  background: var(--bg); color:var(--ink);
+  font-family: Barlow,system-ui,sans-serif;
+  font-size:15px; line-height:1.5; min-height:100vh;
+}
+.pf-app h1,.pf-app h2,.pf-app h3,.pf-app .big,.pf-app .size,.pf-app .mk {
+  font-family: Barlow,system-ui,sans-serif;
+}
+.pf-app h2{font-size:22px;letter-spacing:-.025em;color:var(--ink)}
+.pf-app h3{font-size:18px;letter-spacing:-.015em}
+.pf-app .band {padding:20px clamp(14px,2.2vw,34px)}
+.pf-app header.band {
+  position:relative; color:var(--ink); background:var(--panel);
+  border-bottom:1px solid var(--line); box-shadow:0 4px 16px #0002;
+  padding:16px clamp(14px,2.2vw,34px) 14px;
+}
+.pf-topbar{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap}
+.pf-identity{display:flex;align-items:center;gap:12px;min-width:0}
+.pf-mark {
+  flex:none;display:block;width:52px;height:52px;border-radius:10px;
+  background:#071622 url("docs/planflow-logo.png") left center/164px auto no-repeat;
+  border:1px solid #345572;
+}
+.pf-title{min-width:0}
+.pf-app header h1{font-size:26px;line-height:1;font-weight:700;letter-spacing:-.04em;margin:0;color:var(--ink)}
+.pf-flow{color:var(--amber)}
+.pf-app header .tagline{margin:6px 0 0;color:var(--soft);opacity:1;font-size:13px}
+.pf-header-links{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.pf-header-links a{
+  display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-size:13px;
+  font-weight:600;text-decoration:none;min-height:36px;padding:6px 11px;
+  border:1px solid var(--line);border-radius:6px;background:var(--panel-raised);
+}
+.pf-header-links a:hover,.pf-app .shop-link:hover{border-color:var(--steel);color:var(--link)}
+.pf-header-links .pf-release{font-variant-numeric:tabular-nums;color:var(--link)}
+.pf-app header .file,.pf-app header .pf-context{font-size:13px;color:var(--soft);opacity:1;margin-top:13px}
+.pf-app header .figs{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:9px;
+  margin:14px 0;
+}
+.pf-app header .figs>div{
+  padding:10px 13px;border:1px solid var(--line);border-radius:8px;
+  background:var(--panel-raised);color:var(--soft);font-size:12px;
+}
+.pf-app header .figs .big{font-size:clamp(22px,2.3vw,32px);line-height:1.15;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:4px}
+.pf-app button,.pf-app input,.pf-app select{
+  min-height:38px;padding:6px 10px;border-radius:6px;border-color:var(--line);
+  background:var(--panel-raised);font-size:14px;color:var(--ink);
+}
+.pf-app button:hover:not(:disabled),.pf-app select:hover{border-color:var(--steel)}
+.pf-app button:disabled{opacity:.52;cursor:not-allowed}
+.pf-app input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--red)}
+.pf-app :focus-visible,.pf-app header :focus-visible{outline:2px solid var(--steel);outline-offset:3px}
+.pf-app header .acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.pf-app header .acts button,.pf-app header .shop-link{
+  background:var(--panel-raised);color:var(--ink);border:1px solid var(--line);
+  font-size:14px;padding:7px 12px;min-height:38px;border-radius:6px;
+}
+.pf-app header #open,.pf-app header #add,.pf-app #mk,.pf-app #make{
+  background:var(--action);color:var(--action-ink);border-color:var(--action);
+  font-weight:700;font-size:14px;
+}
+.pf-app header #open:hover,.pf-app header #add:hover,.pf-app #mk:hover:not(:disabled),.pf-app #make:hover:not(:disabled){background:#ffd084;border-color:#ffd084}
+.pf-app #msg,.pf-app #mmsg,.pf-app #cmsg{color:var(--soft);font-size:13px;min-height:0;margin-top:8px}
+.pf-app #prog{height:5px;background:var(--line)}
+.pf-app #prog div{background:var(--steel)}
+.pf-app #wq{border-color:var(--line)}
+.pf-app.drop header{box-shadow:inset 0 0 0 3px var(--steel)}
+.pf-plans{display:grid;grid-template-columns:218px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start}
+.pf-plans>header{grid-column:1/-1}
+.pf-plans>nav.band {
+  grid-column:1;grid-row:2;position:sticky;top:0; align-self:start;
+  display:flex;flex-direction:column;gap:4px;overflow:auto;max-height:100vh;
+  padding:18px 12px!important;border:0;border-right:1px solid var(--line);min-height:100vh;
+  background:var(--panel);
+}
+.pf-plans>nav a{
+  color:var(--soft);font-size:14px;margin:0;padding:10px 12px;
+  border:1px solid transparent;border-radius:6px;white-space:nowrap;
+}
+.pf-plans>nav a[aria-current]{border-color:var(--line);border-left:3px solid var(--steel);color:var(--ink);background:var(--panel-raised);padding-left:10px}
+.pf-plans>nav a:hover{color:var(--ink);background:var(--panel-raised)}
+.pf-plans>main{grid-column:2;grid-row:2;padding:16px;min-width:0}
+.pf-shop>main{width:min(1500px,100%);margin-inline:auto;padding:16px;display:grid;gap:12px}
+.pf-app main section,.pf-app main{min-width:0}
+.pf-app main .band {
+  background:var(--panel)!important;border:1px solid var(--line);border-radius:10px;
+  box-shadow:var(--shadow);padding:20px clamp(14px,2vw,26px);margin-bottom:12px;
+}
+.pf-shop main>.band{margin-bottom:0}
+.pf-app main .band:empty{display:none}
+.pf-app main .band:has(>h2)>p{color:var(--soft)}
+.pf-app .sheet{margin-top:24px}
+.pf-app .sheet>div:first-child{border-color:var(--line);padding-block:9px}
+.pf-app .sheet h2{font-size:19px;color:var(--link)}
+.pf-app .sl,.pf-app .row,.pf-app .ck,.pf-app .dw,.pf-app .note{
+  border-bottom-color:var(--line);padding-block:9px;
+}
+.pf-app .size,.pf-app .mk,.pf-app .ck b{font-size:16px}
+.pf-app .big{font-variant-numeric:tabular-nums}
+.pf-app .ck .no{color:var(--amber);font-family:system-ui,sans-serif;font-size:20px;font-variant-numeric:tabular-nums}
+.pf-app .sl .need input{border:1px solid var(--amber)}
+.pf-app #sheets label{min-height:38px;border-radius:6px;padding:4px 10px}
+.pf-app .flag{color:var(--ink);font-weight:600;border-radius:4px;font-size:12px;padding:3px 6px}
+.pf-app table{font-size:14px}
+.pf-app th{color:var(--soft);font-size:12px;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--line)}
+.pf-app td{border-bottom-color:var(--line);padding-block:10px}
+.pf-app tbody tr:hover{background:var(--panel-raised)}
+.pf-app #opts label{border-color:var(--line);border-radius:5px}
+.pf-app #opts b{font-size:16px}
+.pf-app #opts .big{color:var(--link);font-size:24px}
+.pf-app #drop{background:var(--panel-raised);border-color:var(--line);padding:46px 16px;border-radius:9px}
+.pf-app #drop button{background:var(--action);color:var(--action-ink);font-weight:700;border-color:var(--action)}
+.pf-app #vp{background:#fff;border-radius:8px;min-height:360px;height:clamp(380px,68vh,860px);box-shadow:inset 0 0 0 1px #cad4e0}
+.pf-app #zoom{padding:4px;border:1px solid #c6d1dc;background:#eef3f9ee;border-radius:8px;box-shadow:0 3px 14px #16263e2c}
+.pf-app #zoom button{border:1px solid #b9c8d7;background:#fff;color:#182b40;min-height:36px}
+.pf-app #tabs button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.pf-app #pan{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel-raised);padding:10px}
+.pf-app dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+@media(max-width:1000px){.pf-plans{grid-template-columns:180px minmax(0,1fr)}.pf-plans>main{padding:12px}}
+@media(max-width:760px){
+  .pf-plans{display:block}.pf-plans>nav.band{position:sticky;top:0;z-index:5;min-height:0;border:0;border-bottom:1px solid var(--line);flex-direction:row;overflow:auto;max-height:none;padding:7px 10px!important}
+  .pf-plans>nav a{flex:none;padding:7px 10px}.pf-plans>nav a[aria-current]{border-left:1px solid var(--line);border-bottom:2px solid var(--steel);padding:7px 10px}
+  .pf-plans>main,.pf-shop>main{padding:10px}.pf-app main .band{padding:15px 12px}
+  .pf-app #vp{height:58vh;min-height:320px}.pf-app header h1{font-size:23px}
+  .pf-app header .tagline{font-size:12px}.pf-mark{width:44px;height:44px;background-size:139px auto}
+}
+@media print{
+ .pf-app{display:block;background:white;color:black}
+ .pf-app>header,.pf-app>nav,.pf-app .pf-header-links{display:none!important}
+ .pf-app main .band{box-shadow:none;border:0;background:white!important;color:black}
+}
