@@ -30,6 +30,32 @@ function parseLen(t){
  const sign=m[1]==='-'?-1:1,ft=+m[2]+((+m[3]||0)+(m[4]?+m[4]/+m[5]:0))/12;
  return Number.isFinite(ft)?sign*ft:null;
 }
+// a typed deduction in feet: 6", 0'-6", 1'-6 1/2", 1/2" ; a bare number is inches, '' is 0, null if unreadable
+function deduct(t){
+ const u=clean(String(t??'')).replace(/[“”″]/g,'"').replace(/[‘’′]/g,"'").replace(/[–—]/g,'-');if(!u)return 0;
+ const m=/^([+-]?)\s*(?:(\d*\.?\d+)\s*'\s*-?\s*)?(?:(\d+\/\d+)|(\d*\.?\d+)(?:[\s-]+(\d+\/\d+))?)?\s*"?$/.exec(u);
+ if(!m||(!m[2]&&!m[3]&&!m[4]))return null;
+ const fr=x=>x?x.split('/')[0]/x.split('/')[1]:0,f=(+m[2]||0)+((+m[4]||0)+fr(m[3])+fr(m[5]))/12;
+ return Number.isFinite(f)?(m[1]==='-'?-f:f):null;
+}
+// rough column height between two levels; never zero or negative, says why when it cannot be worked out
+function span(lo,hi,ded){
+ if(hi<=lo)return{f:null,bad:hi===lo?'upper and lower level are the same':'upper level is below lower'};
+ const d=deduct(ded);if(d==null)return{f:null,bad:'cannot read the deduction'};
+ return hi-lo-d>0?{f:hi-lo-d,bad:''}:{f:null,bad:'deduction is more than the height'};
+}
+// pieces on a row from its callouts: get(i) -> {st,q}. Ignored callouts count zero, a typed quantity replaces the default
+function pieces(row,get){
+ const d=row.ref?0:1;
+ return row.at.reduce((a,_,i)=>{const e=get(i)||{};if(e.st==='ignored')return a;return a+(e.q!=null&&e.q!==''&&Number.isSafeInteger(+e.q)&&+e.q>=0?+e.q:d)},0);
+}
+// id of a file from its contents, so two jobs with the same file name never share edits
+// (plain arithmetic: crypto.subtle is missing when the app is served over http on a LAN)
+function fingerprint(b){
+ let x=0xdeadbeef,y=0x41c6ce57;for(let i=0;i<b.length;i++){x=Math.imul(x^b[i],2654435761);y=Math.imul(y^b[i],1597334677)}
+ x=Math.imul(x^x>>>16,2246822507)^Math.imul(y^y>>>13,3266489909);y=Math.imul(y^y>>>16,2246822507)^Math.imul(x^x>>>13,3266489909);
+ return b.length.toString(36)+'-'+(y>>>0).toString(16).padStart(8,'0')+(x>>>0).toString(16).padStart(8,'0');
+}
 // elevation semantics from a label prefix: FTG/SLAB/STEEL/FIN/SUB, or '' when unknown
 function levelType(P){
  if(/FTG|FOOT|FOUND/.test(P))return'FTG';
@@ -105,7 +131,7 @@ function segs(ol,OPS,vt){
 // in viewport space. Used to recognize view bubbles and column symbols.
 function shapes(ol,OPS,vt){
  const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
- let m=vt;const st=[],ann=0,circles=[],rects=[];
+ let m=vt;const st=[],circles=[],rects=[];let ann=0;
  const T=(x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
  const STROKE=new Set([OPS.stroke,OPS.closeStroke,OPS.fillStroke,OPS.eoFillStroke,OPS.closeFillStroke,OPS.closeEOFillStroke]),END=new Set([OPS.fill,OPS.eoFill,OPS.endPath]);
  let sub=null;
@@ -294,7 +320,7 @@ function build(P){
  const rows=[],planSizes=new Set(),pos=h=>({x:Math.round(h.x),y:Math.round(h.y),b:[Math.round(h.hw||30),Math.round(h.hh||12)],...(h.a?{l:[...h.a,...h.b].map(Math.round)}:{})});
  for(const q of sheets){if(!q.plan)continue;const g=new Map();
   for(const h of q.p.hit){if(!h.main||h.note||h.exist||h.dup||h.kind==='plate'||(h.kind==='beam'&&!h.bare)||(h.unk&&!h.ft))continue;
-   const f=h.ft?Math.round(h.ft*48)/48:null,k=h.size+'|'+f+(h.guess?'g':'')+(h.conf||'');let r=g.get(k);if(!r){g.set(k,r={s:q.s,page:q.page,size:h.size,kind:h.kind,f,q:0,at:[],...(h.unk?{unk:1}:{}),...(h.guess?{guess:1}:{}),...(h.conf?{conf:h.conf}:{}),...(h.sym?{sym:1}:{})});rows.push(r)}r.q++;r.at.push(pos(h));planSizes.add(h.size)}}
+   const f=h.ft?Math.round(h.ft*48)/48:null,k=h.kind+'|'+h.size+'|'+f+(h.guess?'g':'')+(h.conf||'');let r=g.get(k);if(!r){g.set(k,r={s:q.s,page:q.page,size:h.size,kind:h.kind,f,q:0,at:[],...(h.unk?{unk:1}:{}),...(h.guess?{guess:1}:{}),...(h.conf?{conf:h.conf}:{}),...(h.sym?{sym:1}:{})});rows.push(r)}r.q++;r.at.push(pos(h));planSizes.add(h.size)}}
  for(const q of sheets)if(q.plan)for(const r of q.p.loose){const x=(r.a[0]+r.b[0])/2,y=(r.a[1]+r.b[1])/2;rows.push({s:q.s,page:q.page,size:'UNLABELED',kind:'beam',f:Math.round(r.pt/72*q.p.main.ft*48)/48,q:1,unk:1,loose:1,at:[{x:Math.round(x),y:Math.round(y),b:[8,8],l:[...r.a,...r.b].map(Math.round)}]})}
  const bp=[];for(const q of sheets)if(q.plan)for(const i of q.p.items)if(/^B\.?P\.?$/.test(i.t)&&(!q.p.main||q.p.scaleAt(i.x,i.y).ft===q.p.main.ft))bp.push({s:q.s,page:q.page,x:Math.round(i.x),y:Math.round(i.y),b:[Math.round(i.hw+4),Math.round(i.hh+3)]});
  const ref=new Map();
@@ -329,5 +355,5 @@ function build(P){
   r.prop={s:r.s,page:r.page,size:r.size,lower:{ft:lo.ft,type:lo.type,label:lo.label},upper:{ft:hi.ft,type:hi.type,label:hi.label},diff:Math.round((hi.ft-lo.ft)*48)/48,conf:amb?'low':near.length===2?'high':'med',amb,datums,evidence:near.map(l=>({ft:l.ft,type:l.type,label:l.label,sheet:p.name,page:p.n,x:l.x,y:l.y,txt:l.txt,datum:l.datum,sub:l.sub,corr:corr(l.ft)}))}}
  return{n,mine,text:[...text],levels,levelGroups,index:[...idx.values()],steel:{nav:NAV,marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,page:q.page,plan:!!q.plan,rep:q.rep||null,scale:q.scale})),rows,bp}};
 }
-G.SteelReader={build,readPage,sizes,scaleOf,parseLen,elevations,clean,segs,shapes,runs,sheetId,skey,sheetNumber};
+G.SteelReader={deduct,span,pieces,fingerprint,build,readPage,sizes,scaleOf,parseLen,elevations,clean,segs,shapes,runs,sheetId,skey,sheetNumber};
 })(typeof window!=='undefined'?window:globalThis);

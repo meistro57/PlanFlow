@@ -315,3 +315,37 @@ test('columns receive stable preliminary marks',async()=>{
  const cols=r.steel.rows.filter(x=>x.kind==='col');
  assert.equal(cols.length,2);assert.equal(cols[0].mark,'C1');assert.equal(cols[1].mark,'C2');
 });
+async function annotated(who){const d=await pdfLib.PDFDocument.load(await fixture()),c=d.context,T=t=>pdfLib.PDFString.of(t);
+ const ap=c.register(c.stream('1 0 0 RG 0 0 50 20 re S',{Type:'XObject',Subtype:'Form',BBox:[0,0,50,20]}));
+ d.getPage(0).node.addAnnot(c.register(c.obj({Type:'Annot',Subtype:'Square',Rect:[400,300,450,320],F:4,T:T(who),Contents:T('check this'),AP:{N:ap}})));return d.save()}
+async function readFirst(bytes){const doc=await pdfjs.getDocument({data:new Uint8Array(bytes),isEvalSupported:false,verbosity:0}).promise;
+ const r=await S.readPage(await doc.getPage(1),pdfjs.OPS);await doc.destroy();return S.build([{...r,n:1,name:'S2.1'}])}
+test('PDFs with visible annotations open',async()=>{
+ const plain=await readFirst(await fixture());
+ for(const who of ['Mark','AutoCAD SHX Text'])assert.equal((await readFirst(await annotated(who))).steel.rows.length,plain.steel.rows.length,who);
+});
+test('a beam and columns of the same size stay on separate rows',async()=>{
+ const b=await colPage((p,put)=>{put('W12X26',300,400);put('W12X26 COLUMN',200,600);put('W12X26 COLUMN',600,600)});
+ const R=b.steel.rows.filter(r=>r.size==='W12X26'),beam=R.find(r=>r.kind==='beam'),col=R.find(r=>r.kind==='col');
+ assert.equal(R.length,2);assert.equal(beam.q,1);assert.equal(col.q,2);assert.ok(col.mark);
+});
+test('deductions read as feet and inches',()=>{
+ for(const [t,f] of [['6"',.5],["0'-6\"",.5],["1'-6\"",1.5],['1 1/2"',.125],['1-1/2"',.125],['1/2"',1/24],['6',.5],["1'",1],['',0],[undefined,0]])assert.ok(Math.abs(S.deduct(t)-f)<1e-9,String(t));
+ for(const t of ['abc','5/0"',"'"])assert.equal(S.deduct(t),null,t);
+});
+test('column span is never zero or negative',()=>{
+ assert.equal(S.span(-3.5,14.75,'6"').f,17.75);
+ for(const a of [[14.75,-3.5,''],[10,10,''],[0,1,"2'-0\""],[0,10,'abc']]){const s=S.span(...a);assert.equal(s.f,null);assert.ok(s.bad)}
+});
+test('ignored and edited callouts change the piece count',()=>{
+ const row={at:[{},{},{}]};
+ assert.equal(S.pieces(row,()=>undefined),3);
+ assert.equal(S.pieces(row,i=>[{st:'ignored',q:'5'},{q:'2'},{st:'verified'}][i]),3);
+ assert.equal(S.pieces(row,()=>({st:'ignored'})),0);
+ assert.equal(S.pieces({ref:1,at:[{}]},()=>undefined),0);
+ assert.equal(S.pieces({ref:1,at:[{}]},()=>({q:'4'})),4);
+});
+test('file fingerprint follows contents',()=>{
+ const a=new Uint8Array(5000).fill(7),b=a.slice();assert.equal(S.fingerprint(a),S.fingerprint(b));
+ b[2500]=8;assert.notEqual(S.fingerprint(a),S.fingerprint(b));assert.notEqual(S.fingerprint(a),S.fingerprint(a.slice(1)));
+});

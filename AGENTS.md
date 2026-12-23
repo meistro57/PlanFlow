@@ -83,7 +83,7 @@ The model shape from `SteelReader.build()` is `{ n, mine, text, levels, levelGro
 
 ## Persistence
 
-- `index.html`: edits in `localStorage` under `takeoff:<docName>`; the last-opened PDF blob in IndexedDB `steel-reader` / object store `f`; markup options under `marked:opts`.
+- `index.html`: edits in `localStorage` under `takeoff:fp:<fingerprint>`, where the fingerprint comes from the file contents (`SteelReader.fingerprint`). `takeoff:<docName>` is the pre-v0.5.1 key; `legacy()` finds it and `adopt()` converts it when the user chooses to; the last-opened PDF blob in IndexedDB `steel-reader` / object store `f`; markup options under `marked:opts`.
 - `combine.html`: `localStorage` under `shop-combiner2`.
 - All persistence is wrapped in `try/catch` (may be blocked in private browsing).
 
@@ -91,6 +91,9 @@ The model shape from `SteelReader.build()` is `{ n, mine, text, levels, levelGro
 
 - Manual levels live in `ed['~lv']`; extracted levels are confirmed/rejected via `ed['~lvk']` keyed by `Math.round(ft*48)/48 + '|' + type + '|' + datum`; renames/type/datum overrides live in `ed['~lvl']`.
 - The UI helper `levelModel()` returns every level (candidates, confirmed, rejected, manual) with source occurrences; `levels()` returns only confirmed + manual levels, which is what the lower/upper selects, bulk assign and schedule use, so unconfirmed candidates never drive quantities.
+- Row keys come from `rk(r)`; column rows end in `|col` so they never share edits with a beam of the same size. Callout keys come from `ok(r,i)` (page, kind, size, position), never list position.
+- Pieces come from `rq(r)`: a total typed in the steel list, otherwise the sum of non-ignored callouts (`SteelReader.pieces`). `occSync()` clears the typed total when a callout changes, so the last edit wins.
+- Heights from levels come from `hgt(r)` (`SteelReader.span`), which returns `{f:null,bad:'reason'}` rather than a zero or negative height.
 - Column assignments persist as `ed[rowKey].lo` / `.hi` / `.ded`; the graphical `#schedule` view drags endpoints and snaps to `levels()`.
 
 ## Non-obvious conventions and gotchas
