@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.5.1 — takeoff accuracy fixes
+
+- Open PDFs that carry visible annotations again, including Bluebeam-style markups, AutoCAD SHX text and PlanFlow's own marked-up output. These failed with "Assignment to constant variable" since v0.2.0.
+- Keep beams and columns of the same size on separate rows, so columns get their own marks, heights and counts.
+- Read column deductions as feet and inches: `6"` and `0'-6"` are both 6 inches. A number by itself is inches, the field rewrites itself to feet-inches, and unreadable text is flagged.
+- Never calculate a zero or negative column height. Reversed or equal levels, or a deduction larger than the height, leave the weight blank, show a warning and stay in the verification queue. Bulk assign and schedule dragging refuse reversed levels.
+- Make Callout check drive the takeoff. Ignored callouts count as zero and leave the verification queue, and quantities typed there change pieces and weight. The last edit wins between a callout and a total typed in the steel list.
+- Show the assigned lower and upper levels in the steel list dropdowns, which always read blank before and could not be cleared.
+- Save edits by file contents instead of file name, so two jobs with the same file name no longer share edits. A revised PDF therefore starts with no edits.
+
+### Upgrading
+- When edits from an older version exist under the same file name, PlanFlow asks whether to use them or start fresh. Older edits are kept either way.
+- Callouts ignored in v0.5.0 had no effect on totals; if you bring those edits over, they now count as zero.
+- Bare-number deductions from older versions were read as feet and are carried over as feet.
+- Where a beam and a column of the same size had been merged on one row, callout review states cannot be matched and are dropped; check the quantities on those rows.
+
 ## v0.5.0 — level manager, column schedule and interface polish
 
 ### Level manager (issue #7)
