@@ -23,7 +23,7 @@
 body.pf-app {
   background: var(--bg); color:var(--ink);
   font-family: Barlow,system-ui,sans-serif;
-  font-size:15px; line-height:1.5; min-height:100vh;
+  font-size:15px; line-height:1.5; min-height:100vh; min-height:100dvh;
 }
 .pf-app h1,.pf-app h2,.pf-app h3,.pf-app .big,.pf-app .size,.pf-app .mk {
   font-family: Barlow,system-ui,sans-serif;
@@ -88,12 +88,12 @@ body.pf-app {
 .pf-app #prog div{background:var(--steel)}
 .pf-app #wq{border-color:var(--line)}
 .pf-app.drop header{box-shadow:inset 0 0 0 3px var(--steel)}
-.pf-plans{display:grid;grid-template-columns:218px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start}
+.pf-plans{display:grid;grid-template-columns:218px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:stretch}
 .pf-plans>header{grid-column:1/-1}
 .pf-plans>nav.band {
-  grid-column:1;grid-row:2;position:sticky;top:0; align-self:start;
+  grid-column:1;grid-row:2;position:sticky;top:0; align-self:stretch;
   display:flex;flex-direction:column;gap:4px;overflow:auto;max-height:100vh;
-  padding:18px 12px!important;border:0;border-right:1px solid var(--line);min-height:100vh;
+  padding:18px 12px!important;border:0;border-right:1px solid var(--line);min-height:0;
   background:var(--panel);
 }
 .pf-plans>nav a{
@@ -102,7 +102,7 @@ body.pf-app {
 }
 .pf-plans>nav a[aria-current]{border-color:var(--line);border-left:3px solid var(--steel);color:var(--ink);background:var(--panel-raised);padding-left:10px}
 .pf-plans>nav a:hover{color:var(--ink);background:var(--panel-raised)}
-.pf-plans>main{grid-column:2;grid-row:2;padding:16px;min-width:0}
+.pf-plans>main{grid-column:2;grid-row:2;padding:16px;min-width:0;display:flex;flex-direction:column}
 .pf-shop>main{width:min(1500px,100%);margin-inline:auto;padding:16px;display:grid;gap:12px}
 .pf-app main section,.pf-app main{min-width:0}
 .pf-app main .band {
@@ -133,18 +133,30 @@ body.pf-app {
 .pf-app #opts .big{color:var(--link);font-size:24px}
 .pf-app #drop{background:var(--panel-raised);border-color:var(--line);padding:46px 16px;border-radius:9px}
 .pf-app #drop button{background:var(--action);color:var(--action-ink);font-weight:700;border-color:var(--action)}
-.pf-app #vp{background:#fff;border-radius:8px;min-height:360px;height:clamp(380px,68vh,860px);box-shadow:inset 0 0 0 1px #cad4e0}
+.pf-app #v-drawing{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.pf-app #v-drawing>.band{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;margin-bottom:0}
+.pf-app #dw{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.pf-app #dw.full{position:fixed;inset:0;z-index:50;background:var(--panel);padding:12px 16px}
+.pf-app #bar,.pf-app #pan,.pf-app #vresize{flex:none}
+.pf-app #vp{background:#fff;border-radius:8px;min-height:360px;height:auto;flex:1 1 auto;box-shadow:inset 0 0 0 1px #cad4e0}
+.pf-app #vp.sized{flex:0 0 auto;min-height:240px}
+.pf-app #dw.full #vp{flex:1 1 auto!important;height:auto!important;min-height:240px}
+.pf-app #dw.full #vresize{display:none}
+.pf-app #dw.full #pan{margin-top:8px}
+.pf-app #vresize{height:12px;cursor:ns-resize;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none}
+.pf-app #vresize::before{content:"";width:44px;height:4px;border-radius:2px;background:var(--line);transition:background .15s,width .15s}
+.pf-app #vresize:hover::before,.pf-app #vresize:focus-visible::before,.pf-app #vresize.on::before{background:var(--steel);width:64px}
 .pf-app #zoom{padding:4px;border:1px solid #c6d1dc;background:#eef3f9ee;border-radius:8px;box-shadow:0 3px 14px #16263e2c}
 .pf-app #zoom button{border:1px solid #b9c8d7;background:#fff;color:#182b40;min-height:36px}
 .pf-app #tabs button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-.pf-app #pan{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel-raised);padding:10px}
+.pf-app #pan{margin-top:0;border:1px solid var(--line);border-radius:8px;background:var(--panel-raised);padding:10px}
 .pf-app dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px}
 @media(max-width:1000px){.pf-plans{grid-template-columns:180px minmax(0,1fr)}.pf-plans>main{padding:12px}}
 @media(max-width:760px){
-  .pf-plans{display:block}.pf-plans>nav.band{position:sticky;top:0;z-index:5;min-height:0;border:0;border-bottom:1px solid var(--line);flex-direction:row;overflow:auto;max-height:none;padding:7px 10px!important}
+  .pf-plans{display:flex;flex-direction:column}.pf-plans>nav.band{position:sticky;top:0;z-index:5;min-height:0;border:0;border-bottom:1px solid var(--line);flex-direction:row;overflow:auto;max-height:none;padding:7px 10px!important}
   .pf-plans>nav a{flex:none;padding:7px 10px}.pf-plans>nav a[aria-current]{border-left:1px solid var(--line);border-bottom:2px solid var(--steel);padding:7px 10px}
-  .pf-plans>main,.pf-shop>main{padding:10px}.pf-app main .band{padding:15px 12px}
-  .pf-app #vp{height:58vh;min-height:320px}.pf-app header h1{font-size:23px}
+  .pf-plans>main,.pf-shop>main{padding:10px;flex:1 1 auto}.pf-app main .band{padding:15px 12px}
+  .pf-app #vp{min-height:320px}.pf-app header h1{font-size:23px}
   .pf-app header .tagline{font-size:12px}.pf-mark{width:44px;height:44px;background-size:139px auto}
 }
 @media print{

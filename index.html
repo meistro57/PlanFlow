@@ -69,7 +69,7 @@ nav a[aria-current]{border-color:var(--red)}
 .sl>*{align-self:center}.sl label{display:block;font-size:14px;color:var(--soft)}.sl input{width:100%;padding:4px 8px}.sl .q input,.sl .f input{text-align:right}.sl .need input{border:2px solid var(--red)}.sl button{padding:4px 10px}
 .slwrap{border-bottom:1px solid var(--line)}.kf{width:auto;min-width:0;min-height:0;padding:2px 6px;font-size:13px;margin-right:8px}.lvrow{display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 0 10px;font-size:14px;align-items:center}.lvrow label{display:flex;align-items:center;gap:6px;color:var(--soft);font-size:13px}.lvrow select,.lvrow input{min-height:0;padding:3px 8px}.lvrow .soft{font-size:13px}
 .lv{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px 18px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.lv .num{text-align:right}.lv button{padding:4px 10px}
-dialog{width:min(1100px,94vw);max-height:92vh;border:0;border-radius:6px;background:var(--bg);color:var(--ink);padding:16px}dialog::backdrop{background:#000a}dialog canvas{width:100%;height:auto;background:#fff;margin-top:12px;display:block}dialog div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+dialog{width:min(1100px,94vw);max-height:92vh;border:0;border-radius:6px;background:var(--bg);color:var(--ink);padding:16px}dialog::backdrop{background:#000a}dialog canvas{width:100%;height:auto;background:#fff;margin-top:12px;display:block}dialog>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:12px}
 @media(max-width:700px){.sl{grid-template-columns:1.3fr 1fr 1fr}.sl .size,.sl .sz{grid-column:1/-1}.sl .bw{display:none}.sl .lb{text-align:left}}
 </style>
 <section id="v-list" hidden><div class="band"><h2>Steel list read from the drawing</h2><p style="margin-top:8px">Draft quantities only. A detail-only callout starts at zero pieces; enter a quantity after locating it on the plan. Lengths are measured along the beam lines at the sheet scale, support to support. Columns are counted by callout, and one callout can point to two columns. Turn a sheet off if it repeats another.</p><div id="sheets"></div></div><div class="band" id="rows" style="padding-top:0!important"></div></section>
@@ -77,7 +77,7 @@ dialog{width:min(1100px,94vw);max-height:92vh;border:0;border-radius:6px;backgro
 <section id="v-verify" hidden><div class="band"><h2>Verification queue</h2><p style="margin-top:8px">Places where the drawing looks like it is missing something, or where the reader had to guess. Mark each one verified, or type the missing size. The clouded PDF carries whatever is still open, with the numbers shown here when you download it.</p><div class="tools"><button id="cpdf">Download clouded PDF</button><label><input type="checkbox" id="done"> Show verified</label><select id="checkType" aria-label="Filter verification type"><option value="">All issue types</option><option value="conf">Size conflicts</option><option value="ref">Unresolved references</option><option value="line">Unlabelled lines</option><option value="guess">Estimated matches</option><option value="size">Missing size</option><option value="len">Missing length</option><option value="place">Detail-only callouts</option><option value="col">Columns</option><option value="bp">Bearing plates</option></select><select id="checkSheet" aria-label="Filter verification sheet"><option value="">All sheets</option></select></div><p class="soft" id="cmsg" role="status"></p><div id="cks"></div></div></section>
 <style>
 #v-drawing .band{padding-block:20px}#tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}#tabs button{flex:none}#tabs button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
-#vp{position:relative;height:min(72vh,760px);min-height:380px;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:4px;touch-action:none;cursor:grab;user-select:none}#vp.drag{cursor:grabbing}
+#vp{position:relative;flex:1 1 auto;min-height:360px;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:4px;touch-action:none;cursor:grab;user-select:none}#vp.drag{cursor:grabbing}
 #vp canvas,#ov{position:absolute;left:0;top:0;transform-origin:0 0}#ov{overflow:visible;width:1px;height:1px}
 #ov path{fill:#d6301a14;stroke:#d6301a;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}#ov .ok path{stroke:#2c7a4b;fill:#2c7a4b14}#ov .on path{stroke-width:5;fill:#ffd54a55}
 #ov text{font:700 11px Barlow,Arial,sans-serif;fill:#d6301a;paint-order:stroke;stroke:#fff;stroke-width:3px;cursor:pointer}#ov .ok text{fill:#2c7a4b}#ov line{stroke:#1f74b8;stroke-width:5;opacity:.5}#bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:start}#all{max-width:230px}@media(max-width:640px){#bar{grid-template-columns:minmax(0,1fr) auto}#tabs{grid-column:1/-1}#all{max-width:none}}
@@ -96,7 +96,7 @@ dialog{width:min(1100px,94vw);max-height:92vh;border:0;border-radius:6px;backgro
 </style>
 <section id="v-markup" hidden><div class="band"><h2>Mark up the whole set</h2><p style="margin-top:8px">Pick what you want and get the PDF back with it all in place. Your own markups and links stay as they are. Run it again on a marked copy and it replaces only the selected types of generated annotations.</p><div id="opts"></div><button id="mk">Make the marked-up PDF</button><p class="soft" id="mmsg" role="status" style="margin-top:12px"></p></div><div class="band" style="background:var(--tint)"><h2>Sheets and views it found</h2><ul id="ref" style="margin-top:14px"></ul></div></section>
 <section id="v-drawing" hidden><div class="band"><div id="drop"><h2>See the clouds on your drawing</h2><p>Open the PDF once. This browser keeps it, so it will be here next time. It is not uploaded anywhere.</p><button id="open2">Open PDF</button></div>
-<div id="dw" hidden><div id="bar"><div id="tabs" role="group" aria-label="Sheets with clouds"></div><select id="all" aria-label="Go to any sheet"></select><button id="bk" hidden>Back</button><button id="fw" hidden>Forward</button></div><div id="vp"><canvas id="base"></canvas><canvas id="fine"></canvas><svg id="ov" aria-label="Verify clouds"></svg><div id="wait" hidden>Drawing sheet</div><div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">&minus;</button><button id="zf">Fit</button></div></div><div id="pan" aria-live="polite"></div></div></div></section>
+<div id="dw" hidden><div id="bar"><div id="tabs" role="group" aria-label="Sheets with clouds"></div><select id="all" aria-label="Go to any sheet"></select><button id="bk" hidden>Back</button><button id="fw" hidden>Forward</button></div><div id="vp"><canvas id="base"></canvas><canvas id="fine"></canvas><svg id="ov" aria-label="Verify clouds"></svg><div id="wait" hidden>Drawing sheet</div><div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">&minus;</button><button id="zf">Fit</button><button id="zx" aria-pressed="false" title="Expand drawing to fill the window">Expand</button></div></div><div id="vresize" role="separator" aria-orientation="horizontal" aria-label="Resize drawing view. Drag to resize or double-click to fit available space." tabindex="0" title="Drag to resize · Double-click to fit available space"></div><div id="pan" aria-live="polite"></div></div></div></section>
 <section id="v-takeoff" hidden><div class="band" id="take"></div>
 <div class="band" style="background:var(--tint)"><h2>Beams by size</h2><div class="tot" id="tot"></div><p class="soft" style="margin-top:12px">Plan lengths times AISC weight per foot. No connections, plates, camber or waste.</p></div>
 <div class="band" id="oth"></div></section>
@@ -124,9 +124,10 @@ table{border-collapse:collapse;width:100%;margin-top:16px}th{text-align:left;fon
 .sch-track .hnd{position:absolute;left:21px;width:26px;height:10px;background:#2c7a4b;border:1px solid #fff;border-radius:2px;cursor:ns-resize;box-shadow:0 1px 2px #0006}
 .sch-track .hnd.hi{background:#9c3322}
 .sch-lane{margin-top:10px;border-top:2px solid var(--line);padding-top:8px}
-.chlog-body{font-size:15px;max-height:72vh;overflow:auto;margin-top:10px}
-.chlog-body h2{font-size:20px;margin:16px 0 6px}.chlog-body h3{font-size:17px;margin:14px 0 4px}.chlog-body h4{font-size:15px;margin:10px 0 2px}
-.chlog-body ul{padding-left:20px;margin:4px 0}.chlog-body li{margin:3px 0}.chlog-body code{background:var(--tint);padding:0 4px;border-radius:3px}
+#chlogDlg{width:min(820px,94vw)}#chlogDlg>div:first-child{padding-bottom:10px;border-bottom:1px solid var(--line)}
+.chlog-body{display:block;font-size:15px;line-height:1.55;max-height:74vh;overflow:auto;margin-top:10px;padding-right:6px}
+.chlog-body h2{font-size:20px;margin:18px 0 6px}.chlog-body h2:first-child,.chlog-body h3:first-child{margin-top:4px;padding-top:0;border-top:0}.chlog-body h3{font-size:17px;margin:16px 0 6px;padding-top:10px;border-top:1px solid var(--line)}.chlog-body h4{font-size:15px;margin:12px 0 4px;color:var(--soft)}
+.chlog-body ul{padding-left:22px;margin:6px 0}.chlog-body li{margin:5px 0}.chlog-body p{margin:6px 0;max-width:none}.chlog-body a{color:var(--link)}.chlog-body code{background:var(--tint);padding:1px 5px;border-radius:3px;font-size:13px}
 </style>
 </main>
 <dialog id="chlogDlg"><div><h3>Changelog</h3><button id="chlogX">Close</button></div><div class="chlog-body" id="chlogBody"></div></dialog>
@@ -379,13 +380,13 @@ $('sch').addEventListener('pointermove',e=>{if(!schDrag)return;const s=schSnap((
 $('sch').addEventListener('pointerup',()=>{if(!schDrag)return;const s=schDrag.snap,o=s&&lvl(ed[schDrag.key]?.[schDrag.end==='lo'?'hi':'lo']);if(o&&(schDrag.end==='lo'?s.ft>=o.ft:s.ft<=o.ft))say('The upper level has to be above the lower level. Nothing was changed.');else if(s){const k=schDrag.key;ed[k]=ed[k]||{};ed[k][schDrag.end]=s.id;save();list();verify();nums();levelsView();scheduleView();say(`${schDrag.mark||''} ${schDrag.end} → ${s.label||s.type} ${ftin(s.ft)}`)}schDrag=null});
 $('scExp').onclick=()=>{const cols=live().filter(r=>rkind(r)==='col');const data='\ufeff'+[['Mark','Size','Sheet','Lower','Upper','Span (ft)','Weight (lb)','Status'],...cols.map(r=>{const e=ed[rk(r)]||{},lo=lvl(e.lo),hi=lvl(e.hi),f=rf(r),w=rw(r);return[r.mark||'',rsz(r),r.s,lo?ftin(lo.ft):'',hi?ftin(hi.ft):'',f==null?'':f.toFixed(4),w==null?'':w.toFixed(1),hgt(r)?.bad?'Check: '+hgt(r).bad:rsrc(r)||'draft']})].map(row=>row.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
  try{(async()=>{if(window.claude?.use){const d=await claude.use('downloads');if(d)await d.save({filename:'planflow-column-schedule.csv',data})}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download='planflow-column-schedule.csv';a.click()}})();say('Schedule CSV ready.')}catch{say('The download was not saved.')}};
-function md(s){let h=String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function md(s){let h=String(s).replace(/\r\n?/g,'\n').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
  h=h.replace(/^###\s+(.*)$/gm,'<h4>$1</h4>').replace(/^##\s+(.*)$/gm,'<h3>$1</h3>').replace(/^#\s+(.*)$/gm,'<h2>$1</h2>');
  h=h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
  const lines=h.split('\n');let out='',inList=false;
- for(const l of lines){const m=/^[-*]\s+(.*)$/.exec(l);if(m){if(!inList){out+='<ul>';inList=true}out+='<li>'+m[1]+'</li>'}else{if(inList){out+='</ul>';inList=false}if(/^<h\d>/.test(l))out+=l;else if(l.trim())out+='<p>'+l+'</p>'}}
- if(inList)out+='</ul>';return out}
-$('chlogBtn').addEventListener('click',async e=>{e.preventDefault();const d=$('chlogDlg');if(!d.open)d.showModal();if($('chlogBody').dataset.loaded)return;try{const t=await (await fetch('CHANGELOG.md')).text();$('chlogBody').innerHTML=md(t);$('chlogBody').dataset.loaded='1'}catch{$('chlogBody').innerHTML='<p>Could not load the changelog. <a href="https://github.com/meistro57/PlanFlow/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Open on GitHub</a>.</p>'}});
+ for(const l of lines){const m=/^[-*]\s+(.*)$/.exec(l);if(m){if(!inList){out+='<ul>';inList=true}else out+='</li>';out+='<li>'+m[1]}else if(inList&&/^\s+\S/.test(l)){out+=' '+l.trim()}else{if(inList){out+='</li></ul>';inList=false}if(/^<h\d>/.test(l))out+=l;else if(l.trim())out+='<p>'+l+'</p>'}}
+ if(inList)out+='</li></ul>';return out}
+$('chlogBtn').addEventListener('click',async e=>{e.preventDefault();const d=$('chlogDlg');if(!d.open)d.showModal();if($('chlogBody').dataset.loaded)return;try{const r=await fetch('CHANGELOG.md');if(!r.ok)throw 0;const t=await r.text();$('chlogBody').innerHTML=md(t.replace(/^\s*#\s+Changelog\s*\r?\n+/i,''));$('chlogBody').dataset.loaded='1'}catch{$('chlogBody').innerHTML='<p>Could not load the changelog. <a href="https://github.com/meistro57/PlanFlow/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Open on GitHub</a>.</p>'}});
 $('chlogX').onclick=()=>$('chlogDlg').close();
 $('chlogDlg').addEventListener('click',e=>{if(e.target===e.currentTarget)$('chlogDlg').close()});
 const table=()=>['list','verify','drawing','markup'].includes(cur())?[['Sheet','Type','Size','Qty','Length','Length (ft)','Lb/ft','Weight (lb)','Source'],...live().map(r=>{const f=rf(r),w=rw(r),z=rsz(r),src=(hgt(r)?.bad?'Check: '+hgt(r).bad:rsrc(r))||(r.conf?'Conflicting size — verify':r.ref?'Section/detail only — verify':'Callout — verify length'),re=ed[rk(r)]?.k&&ed[rk(r)].k!==r.kind?`; reclassified to ${rkind(r)}`:'';return[r.s,{beam:'Beam',col:'Column',plate:'Plate'}[rkind(r)],z,rq(r),f==null?'':ftin(f,4),f==null?'':+f.toFixed(4),lbft(z)??'',w==null?'':+w.toFixed(1),src+re]})]:[['Sheet','Type','Size','Qty','Length','Length (ft)','Lb/ft','Weight (lb)','Subject','Date'],...D.mine.filter(m=>isBeam(m)||isCol(m)).map(m=>{const b=isBeam(m),f=b?len(m):feet(ed[m.k]?.h),w=wt(m);return[m.s,b?'Beam':'Column',m.l,qty(m)??'',f==null?'':ftin(b?feet(m.c)??f:f),f==null?'':+f.toFixed(4),lbft(m.l)??'',w==null?'':+w.toFixed(1),m.sub,m.d]})];
@@ -405,21 +406,21 @@ async function read(f,back){if(!f||busy)return;busy=true;try{
  else{const r=parse(await f.text());r.fp=SteelReader.fingerprint(new Uint8Array(await f.arrayBuffer()));pdf=src=null;pn=0;pg=null;$('drop').hidden=false;$('dw').hidden=true;load(r);if(cur()==='takeoff')location.hash='takeoff';say(`Opened ${f.name}. It stays in this browser.`)}
  }catch(e){say(e?.name==='PasswordException'?'This PDF is locked with a password. Save an unlocked copy and open that.':e?.message||'That file could not be read.')}finally{busy=false;$('prog').hidden=true}}
 // ---- drawing view ----
-const vp=$('vp'),ov=$('ov'),bcv=$('base'),fine=$('fine'),T={k:1,x:0,y:0};let pg=null,pn=0,sheetW=1,sheetH=1,bk=1,jb=null,jf=null,tm=0,sel=null,want=null;
+const vp=$('vp'),ov=$('ov'),bcv=$('base'),fine=$('fine'),T={k:1,x:0,y:0};let pg=null,pn=0,sheetW=1,sheetH=1,bk=1,jb=null,jf=null,tm=0,sel=null,want=null,fitted=true,vpW=0,vpH=0;
 const place=()=>{bcv.style.transform=`translate(${T.x}px,${T.y}px) scale(${T.k/bk})`;ov.style.transform=`translate(${T.x}px,${T.y}px) scale(${T.k})`;fine.hidden=true;clearTimeout(tm);tm=setTimeout(sharp,220)};
 const clampT=()=>{const w=vp.clientWidth,h=vp.clientHeight;T.x=Math.min(w*.8,Math.max(w*.2-sheetW*T.k,T.x));T.y=Math.min(h*.8,Math.max(h*.2-sheetH*T.k,T.y))};
 const fitK=()=>Math.min(vp.clientWidth/sheetW,vp.clientHeight/sheetH);
-function fit(){T.k=fitK();T.x=(vp.clientWidth-sheetW*T.k)/2;T.y=(vp.clientHeight-sheetH*T.k)/2;place()}
-function zoomAt(f,cx,cy){const k=Math.min(8,Math.max(fitK()*.8,T.k*f));T.x=cx-(cx-T.x)*k/T.k;T.y=cy-(cy-T.y)*k/T.k;T.k=k;clampT();place()}
-function goBox([x0,y0,x1,y1]){const w=vp.clientWidth,h=vp.clientHeight,k=Math.min(w/Math.max(x1-x0+160,560),h/Math.max(y1-y0+160,360),3);T.k=k;T.x=w/2-(x0+x1)/2*k;T.y=h/2-(y0+y1)/2*k;place()}
+function fit(){if(!vp.clientWidth||!vp.clientHeight)return;fitted=true;T.k=fitK();T.x=(vp.clientWidth-sheetW*T.k)/2;T.y=(vp.clientHeight-sheetH*T.k)/2;vpW=vp.clientWidth;vpH=vp.clientHeight;place()}
+function zoomAt(f,cx,cy){fitted=false;const k=Math.min(8,Math.max(fitK()*.8,T.k*f));T.x=cx-(cx-T.x)*k/T.k;T.y=cy-(cy-T.y)*k/T.k;T.k=k;vpW=vp.clientWidth;vpH=vp.clientHeight;clampT();place()}
+function goBox([x0,y0,x1,y1]){fitted=false;const w=vp.clientWidth,h=vp.clientHeight,k=Math.min(w/Math.max(x1-x0+160,560),h/Math.max(y1-y0+160,360),3);T.k=k;T.x=w/2-(x0+x1)/2*k;T.y=h/2-(y0+y1)/2*k;vpW=w;vpH=h;place()}
 async function sharp(){ // redraw what is on screen at full sharpness
- if(!pg||cur()!=='drawing'||!vp.clientWidth)return;const r=Math.min(2,devicePixelRatio||1);if(T.k*r<=bk*1.15)return;const mine=pg;jf?.cancel();
- const c=document.createElement('canvas');c.width=vp.clientWidth*r;c.height=vp.clientHeight*r;const t={...T};
+ if(!pg||cur()!=='drawing'||!vp.clientWidth||!vp.clientHeight)return;const r=Math.min(2,devicePixelRatio||1,Math.sqrt(16e6/(vp.clientWidth*vp.clientHeight)));if(T.k*r<=bk*1.15)return;const mine=pg;jf?.cancel();
+ const c=document.createElement('canvas');c.width=Math.round(vp.clientWidth*r);c.height=Math.round(vp.clientHeight*r);const t={...T};
  jf=mine.render({canvasContext:c.getContext('2d'),viewport:mine.getViewport({scale:t.k*r,offsetX:t.x*r,offsetY:t.y*r})});try{await jf.promise}catch{return}
  if(mine!==pg||t.k!==T.k||t.x!==T.x||t.y!==T.y)return;fine.width=c.width;fine.height=c.height;fine.style.width=vp.clientWidth+'px';fine.style.height=vp.clientHeight+'px';fine.getContext('2d').drawImage(c,0,0);fine.hidden=false}
 async function openSheet(n){
  pn=n;pg=null;const p=await pdf.getPage(n);if(pn!==n)return;const v=p.getViewport({scale:1});sheetW=v.width;sheetH=v.height;pg=p;bk=Math.min(1.25,Math.sqrt(9e6/(sheetW*sheetH)));
- bcv.width=sheetW*bk;bcv.height=sheetH*bk;fine.hidden=true;if(want){const b=want;want=null;goBox(b)}else fit();overlay();$('wait').hidden=false;jb?.cancel();
+ bcv.width=sheetW*bk;bcv.height=sheetH*bk;fine.hidden=true;overlay();if(want){const b=want;want=null;goBox(b)}else fit();$('wait').hidden=false;jb?.cancel();
  jb=p.render({canvasContext:bcv.getContext('2d'),viewport:p.getViewport({scale:bk})});try{await jb.promise}catch{return}if(pn===n){$('wait').hidden=true;sharp()}}
 function overlay(){
  const S=D.steel;if(!S||!pdf)return;$('drop').hidden=true;$('dw').hidden=false;
@@ -439,9 +440,9 @@ let last=1;const hist=[],fwd=[];
 const viewNow=()=>({page:pn,k:T.k,x:T.x,y:T.y});
 const pushView=()=>{hist.push(viewNow());if(hist.length>50)hist.shift();fwd.length=0;syncNav()};
 const syncNav=()=>{$('bk').hidden=!hist.length;$('fw').hidden=!fwd.length};
-function restoreView(v){if(!v)return;sel=null;
- if(v.page!==pn){openSheet(v.page).then(()=>{T.k=v.k;T.x=v.x;T.y=v.y;clampT();place();overlay()}).catch(()=>say('That sheet could not be drawn.'))}
- else{T.k=v.k;T.x=v.x;T.y=v.y;clampT();place();overlay()}}
+function restoreView(v){if(!v)return;sel=null;fitted=false;
+ if(v.page!==pn){openSheet(v.page).then(()=>{fitted=false;T.k=v.k;T.x=v.x;T.y=v.y;vpW=vp.clientWidth;vpH=vp.clientHeight;clampT();place();overlay()}).catch(()=>say('That sheet could not be drawn.'))}
+ else{T.k=v.k;T.x=v.x;T.y=v.y;vpW=vp.clientWidth;vpH=vp.clientHeight;clampT();place();overlay()}}
 function goTo(page,box){if(pn!==page){want=box||null;openSheet(page).catch(()=>say('That sheet could not be drawn.'))}else{box?goBox(box):fit();overlay()}}
 $('all').onchange=e=>{pushView();sel=null;goTo(+e.target.value)};
 $('bk').onclick=()=>{if(!hist.length)return;const v=hist.pop();fwd.push(viewNow());restoreView(v)};
@@ -455,16 +456,27 @@ vp.addEventListener('wheel',e=>{e.preventDefault();const b=vp.getBoundingClientR
 vp.addEventListener('pointerdown',e=>{if(e.target.closest('#zoom'))return;pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0});
 addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);pts.set(e.pointerId,[e.clientX,e.clientY]);
  if(pts.size===2){const[a,b]=[...pts.values()],q=Math.hypot(a[0]-b[0],a[1]-b[1]),r=vp.getBoundingClientRect();if(pinch)zoomAt(q/pinch,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);pinch=q}
- else if(moved>4){vp.classList.add('drag');T.x+=dx;T.y+=dy;clampT();place()}});
+ else if(moved>4){fitted=false;vp.classList.add('drag');T.x+=dx;T.y+=dy;clampT();place()}});
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{pts.delete(e.pointerId);pinch=0;vp.classList.remove('drag')});
 ov.addEventListener('click',e=>{if(moved>=6)return;const q=e.target.closest('[data-l]');if(q){const l=D.steel.nav.links[q.dataset.l];pushView();sel=null;goTo(l.to,l.at);return}const g=e.target.closest('[data-c]');if(g)pick(C[g.dataset.c])});
 $('zi').onclick=()=>zoomAt(1.5,vp.clientWidth/2,vp.clientHeight/2);$('zo').onclick=()=>zoomAt(1/1.5,vp.clientWidth/2,vp.clientHeight/2);$('zf').onclick=fit;
+const setFull=on=>{$('dw').classList.toggle('full',!!on);$('zx').textContent=on?'Exit':'Expand';$('zx').setAttribute('aria-pressed',on?'true':'false')};
+$('zx').onclick=()=>setFull(!$('dw').classList.contains('full'));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('dw').classList.contains('full'))setFull(false)});
+const vr=$('vresize');let rszY=null;
+const resetVp=()=>{vp.classList.remove('sized');vp.style.height=''};
+const setVpH=h=>{vp.classList.add('sized');vp.style.height=Math.max(240,Math.round(h))+'px'};
+vr.addEventListener('pointerdown',e=>{rszY={y:e.clientY,h:vp.getBoundingClientRect().height,d:0};vr.classList.add('on');vr.setPointerCapture(e.pointerId)});
+vr.addEventListener('pointermove',e=>{if(!rszY)return;if(!rszY.d&&Math.abs(e.clientY-rszY.y)<3)return;rszY.d=1;setVpH(rszY.h+(e.clientY-rszY.y))});
+for(const t of['pointerup','pointercancel'])vr.addEventListener(t,()=>{if(!rszY)return;rszY=null;vr.classList.remove('on')});
+vr.addEventListener('dblclick',resetVp);
+vr.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();setVpH(vp.getBoundingClientRect().height+40)}else if(e.key==='ArrowUp'){e.preventDefault();setVpH(vp.getBoundingClientRect().height-40)}else if(e.key==='0'||e.key==='Home'){e.preventDefault();resetVp()}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b){pushView();sel=null;openSheet(+b.dataset.pg).catch(()=>say('That sheet could not be drawn.'))}});
 $('pan').addEventListener('click',e=>{const b=e.target.dataset;if(b.st)step(+b.st);if(b.pok!=null){const c=C.find(c=>c.id===sel);if(c.ok)delete ed[c.id];else ed[c.id]=1;save();verify()}});
 $('pan').addEventListener('change',e=>{const i=e.target.dataset.pz;if(i!=null&&e.target.value.trim())setSize(i,e.target.value)});
 function setSize(i,v){(ed[rk(D.steel.rows[i])]??={}).z=v;save();list();verify();nums();const t=`${clean(v).toUpperCase()} is now in the steel list.`;$('cmsg').textContent=t;say(t)}
 $('open2').onclick=()=>$('pick').click();
-const vro=new ResizeObserver(()=>{if(pg&&vp.clientWidth){clampT();place()}});vro.observe(vp);
+const vro=new ResizeObserver(()=>{if(!pg||!vp.clientWidth||!vp.clientHeight)return;const w=vp.clientWidth,h=vp.clientHeight;if(fitted||!T.k||!isFinite(T.k))fit();else{if(vpW&&vpH){T.x+=(w-vpW)/2;T.y+=(h-vpH)/2}if(T.k<fitK()*.8)T.k=fitK()*.8;vpW=w;vpH=h;clampT();place()}});vro.observe(vp);
 // keep the last PDF in this browser
 const idb=(m,f)=>new Promise((ok,no)=>{const q=indexedDB.open('steel-reader',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('f',m),r=f(t.objectStore('f'));t.oncomplete=()=>{ok(r.result);q.result.close()};t.onerror=()=>no(t.error)}});
 async function keep(f){try{await idb('readwrite',s=>s.put({name:f.name,blob:f},'last'))}catch{}}
@@ -527,7 +539,7 @@ $('csv').onclick=async()=>{const data='﻿'+table().map(r=>r.map(v=>`"${String(s
  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click()}say('CSV ready.')}catch{say('The download was not saved.')}};
 $('take').addEventListener('input',e=>{const i=e.target.dataset.i;if(i==null)return;const m=D.mine[i];(ed[m.k]??={})[e.target.dataset.f]=e.target.value;try{localStorage.setItem(store(),JSON.stringify(ed))}catch{}nums()});
 for(const i of['q','sh','st'])$(i).addEventListener('input',notes);
-function view(){const v=cur();for(const x of VIEWS)$('v-'+x).hidden=x!==v;for(const a of document.querySelectorAll('nav a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(D){nums();enter()}}
+function view(){const v=cur();if(v!=='drawing'&&$('dw').classList.contains('full'))setFull(false);for(const x of VIEWS)$('v-'+x).hidden=x!==v;for(const a of document.querySelectorAll('nav a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(D){nums();enter()}}
 addEventListener('hashchange',view);
 const start=s=>{load(s?.D||JSON.parse($('seed').textContent));if(s?.ed){ed=s.ed;draw()}};
 window.claude?.hot?.snapshot?.(()=>({D,ed}));
