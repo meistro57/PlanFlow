@@ -9,6 +9,7 @@ PlanFlow is a browser-based structural steel takeoff and shop-drawing tool. It i
 | `index.html` | "Structural plan review" workspace — reads CAD PDFs and Bluebeam XML, drafts a steel list, drives a verification queue, exports CSV and clouded/annotated PDFs |
 | `combine.html` | "Shop drawing combiner" workspace — merges Advance Steel shop drawings, extracts parts tables, aggregates material, estimates from user-entered rates |
 | `steel.js` | Drawing parsing, section-callout recognition, measurement, sheet identity and reference resolution. Exposes `SteelReader` |
+| `member.js` | Versioned member/quantity-group model, datum compatibility, legacy migration and aggregate reconciliation. Exposes `MemberModel` |
 | `cloud.js` | PDF annotation output (clouds, highlights, links, bookmarks, page labels). Exposes `VerifyClouds` |
 | `shop.js` | Advance Steel parts-table and title-block reading. Exposes `ShopDrawing` |
 | `export.js` | Shared CSV and clipboard serialization with spreadsheet formula protection. Exposes `PlanExport` |
@@ -18,6 +19,7 @@ PlanFlow is a browser-based structural steel takeoff and shop-drawing tool. It i
 | `tests/regression.cjs` | Structural-plan Node test suite |
 | `tests/shop.cjs` | Dedicated shop-drawing Node test suite |
 | `tests/export.cjs` | Export security and golden-output Node test suite |
+| `tests/member.cjs` | Individual member identity, datum safety, migration and reconciliation Node test suite |
 | `tests/browser.cjs` | Headless Chromium browser smoke tests |
 | `tests/golden/` | Deterministic golden fixtures |
 | `.github/workflows/ci.yml` | GitHub Actions CI for Node and browser suites |
@@ -37,7 +39,7 @@ python3 -m http.server 8080 --bind 127.0.0.1
 Run tests (Node 18+):
 
 ```bash
-node --test tests/regression.cjs tests/shop.cjs tests/export.cjs
+node --test tests/regression.cjs tests/member.cjs tests/shop.cjs tests/export.cjs
 node --test tests/browser.cjs
 ```
 
@@ -51,7 +53,7 @@ There is no lint/typecheck command.
 
 ### Dual-environment globals (critical gotcha)
 
-`steel.js`, `cloud.js`, `shop.js` and `export.js` each use an IIFE that attaches to `window` in the browser or `globalThis` in Node:
+`steel.js`, `member.js`, `cloud.js`, `shop.js` and `export.js` each use an IIFE that attaches to `window` in the browser or `globalThis` in Node:
 
 ```js
 (function(G){ /* ... */ G.SteelReader = {...}; })(typeof window!=='undefined'?window:globalThis);
@@ -61,10 +63,12 @@ This is what lets `tests/regression.cjs` `require()` them in Node. **Do not use 
 
 ### Load order (matters)
 
-- `index.html` script tags: `pdf.min.js`, `steel.js`, `cloud.js`, `export.js`. Note: **`pdf-lib.min.js` is NOT in the script tags** — it is lazy-injected as a `<script>` tag on demand inside `make()` the first time a PDF is written.
+- `index.html` script tags: `pdf.min.js`, `steel.js`, `member.js`, `cloud.js`, `export.js`. Note: **`pdf-lib.min.js` is NOT in the script tags** — it is lazy-injected as a `<script>` tag on demand inside `make()` the first time a PDF is written.
 - `combine.html` script tags: `pdf.min.js`, `pdf-lib.min.js`, `steel.js`, `cloud.js`, `shop.js`, `export.js`.
 
 ### Structural-plan flow (`index.html`)
+
+After `SteelReader.build()`, `index.html` calls `MemberModel.build()` to create the versioned member/quantity-group/level model. Edits are stored under `ed['~model']`, while original v0.5.2 keys and a `ed['~legacyEd']` snapshot are retained for conservative migration. See `docs/member-model.md` for schema and invariants.
 
 1. File dropped/opened → `read()` dispatches to `readPdf()` (`.pdf`) or `parse()` (Bluebeam XML).
 2. `readPdf()` iterates pages calling `SteelReader.readPage(page, pdfjsLib.OPS)`, then `SteelReader.build(pages)` produces the whole model.

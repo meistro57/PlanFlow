@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.6.0 — unreleased / Mission 01 member and datum intelligence ([#22](https://github.com/meistro57/PlanFlow/issues/22))
+
+- Introduce a versioned `planflow.member-model` (`0.6.0`) in `member.js` that separates drawing callout occurrences, individual physical member candidates, unresolved quantity groups and derived aggregates. Identified members receive durable document-local IDs and keep source evidence, location/geometry when known, orientation, measured or estimated length, section size, quantity and review state.
+- Split identical columns at different drawing locations into independent candidates with their own lower/upper bearing levels, deductions, section sizes, quantities and verification states. The steel list, graphical column schedule, weight totals and schedule/takeoff exports derive from individual members and unresolved groups with no double counting.
+- Never invent physical locations for quantity-bearing callouts such as `(4) W16X26` on one line or ambiguous repeated callouts: explicit quantities become unresolved quantity groups with provenance and `physicalLocations: false`, while two distinct measured multiplied callouts remain separate groups. Duplicate callouts on the same geometry still count once; detail-only callouts stay zero-quantity references.
+- Make elevation grouping datum-, type- and local-name-aware (`feet | type | datum | local name`). Equal numeric elevations across different datums, semantic types or named local levels stay distinct; confirmed column heights require compatible confirmed levels, blocking mixed known/unknown or different datums. Manual levels can carry a local name and datum.
+- Label level-derived column lengths as `estimated-bearing-difference` with `fabrication: false`; manual lengths, measured beam lengths and guessed geometry stay distinct in the UI and export status.
+- Migrate v0.5.2 saved state conservatively and idempotently. Original keys and a `~legacyEd` snapshot are retained; unambiguous single-column assignments and unique legacy level keys migrate, while grouped assignments that now map to several individual members stay unapplied and appear as legacy review items in the verification queue.
+- Add `tests/member.cjs` and browser coverage for independent column editing, schedule dragging and persistence, explicit multiplied quantities, duplicates, detail-only callouts, ignored/restored members, incompatible datums, local stepped and negative/zero levels, legacy migration and aggregate reconciliation. Document schema and invariants in `docs/member-model.md`.
+
+### Known limitations — v0.6.0
+
+- Member identity is limited to callout/geometry locations available in the PDF. Automatic grid recognition, XYZ coordinate calibration, cross-floor matching, 3D visualization and Advance Steel export remain out of scope.
+- Legacy grouped assignments that cannot be mapped safely to individual members stay blocked behind review rather than being distributed automatically.
+- Extraction and callout association remain heuristic; uncertain results stay visible for human review.
+
 ## v0.5.2 — corrective missions and export security
 
 ### Mission 01 — quantity loss and section recognition ([#13](https://github.com/meistro57/PlanFlow/issues/13), [#17](https://github.com/meistro57/PlanFlow/pull/17))

@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   node-tests:
-    name: Regression, shop and export tests
+    name: Regression, member, shop and export tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: '20'
       - name: Run Node test suites
-        run: node --test tests/regression.cjs tests/shop.cjs tests/export.cjs
+        run: node --test tests/regression.cjs tests/member.cjs tests/shop.cjs tests/export.cjs
 
   browser-tests:
     name: Browser smoke tests

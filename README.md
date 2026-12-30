@@ -5,7 +5,7 @@
 <h1 align="center">PlanFlow</h1>
 <p align="center"><strong>From drawings to decisions, without losing sight of the plan.</strong></p>
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version 0.5.2" src="https://img.shields.io/badge/version-0.5.2-0C769D?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.6.0" src="https://img.shields.io/badge/version-0.6.0-0C769D?style=flat-square"></a>
   <img alt="Browser-based" src="https://img.shields.io/badge/platform-browser-334155?style=flat-square">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-E7AA45?style=flat-square"></a>
   <a href="https://github.com/meistro57/FlowCore"><img alt="Flow family" src="https://img.shields.io/badge/ecosystem-FlowCore-0C769D?style=flat-square"></a>
@@ -78,7 +78,7 @@ The pages currently request Google Fonts, so the interface may make an external 
 ## Review before use
 
 > [!IMPORTANT]
-> PlanFlow v0.5.2 is a development-stage review aid, **not an authoritative takeoff, engineering check or fabrication release system**. Extracted quantities and dimensions are drafts until reviewed against the issued drawings.
+> PlanFlow v0.6.0 is a development-stage review aid, **not an authoritative takeoff, engineering check or fabrication release system**. Extracted quantities and dimensions are drafts until reviewed against the issued drawings.
 
 - A section callout alone does not establish exact piece count, column height or cut length.
 - Detail-only callouts begin at zero pieces until a reviewer confirms the count.
@@ -91,12 +91,14 @@ The pages currently request Google Fonts, so the interface may make an external 
 | File | Role |
 | --- | --- |
 | `index.html` | Structural plan review interface |
-| `steel.js` | Drawing parsing, section callouts and extraction logic |
+| `steel.js` | Drawing parsing, section callouts, extraction and datum-aware level grouping |
+| `member.js` | Versioned member/quantity-group model, datum compatibility, conservative migration and aggregates |
 | `cloud.js` | PDF annotation, navigation and markup output |
 | `combine.html` | Shop drawing combination and estimating interface |
 | `shop.js` | Shop drawing and parts-table extraction |
 | `export.js` | Shared CSV and clipboard serialization with spreadsheet formula protection |
 | `tests/regression.cjs` | Structural-plan regression checks using synthetic PDF fixtures |
+| `tests/member.cjs` | Member identity, datum intelligence, migration and reconciliation regression suite |
 | `tests/shop.cjs` | Dedicated synthetic shop-drawing regression suite |
 | `tests/export.cjs` | Export security and deterministic golden-output checks |
 | `tests/golden/` | Golden fixtures for representative takeoffs, shop drawings and exports |
@@ -105,7 +107,7 @@ The pages currently request Google Fonts, so the interface may make an external 
 Run the Node test suites using Node.js 18 or later:
 
 ```bash
-node --test tests/regression.cjs tests/shop.cjs tests/export.cjs
+node --test tests/regression.cjs tests/member.cjs tests/shop.cjs tests/export.cjs
 ```
 
 Browser smoke tests use headless Chromium through Playwright when `playwright-core` and a Chromium binary are available; otherwise they report as skipped without failing the Node suites:
@@ -114,7 +116,7 @@ Browser smoke tests use headless Chromium through Playwright when `playwright-co
 node --test tests/browser.cjs
 ```
 
-GitHub Actions runs the same suites with Node 20 and a pinned Playwright Chromium install. The tests cover PDF extraction, quantity and level review, shop-drawing integrity, export security, golden outputs and real browser workflows. Interactive validation against production drawing sets is still needed. See the [changelog](CHANGELOG.md) for current limitations.
+GitHub Actions runs the same suites with Node 20 and a pinned Playwright Chromium install. The tests cover PDF extraction, quantity and level review, individual member identity, datum-safe levels, legacy migration, shop-drawing integrity, export security, golden outputs and real browser workflows. Interactive validation against production drawing sets is still needed. See the [changelog](CHANGELOG.md) for current limitations.
 
 ## The Flow family
 
