@@ -24,7 +24,7 @@
 - Recognize alphanumeric view identifiers such as `1A`, `2B` and `A1` in standalone bubbles, paired titles, slash references, split runs and rotated labels, while rejecting grid bubbles and unrelated text as views. Missing targets and ambiguous duplicate view IDs are queued rather than dropped.
 - Preserve decimal and alphabetic sheet suffixes, sheet label overrides, bookmarks and navigation. Row and verification state now follow the stable page identity across sheet renames and legacy edit keys migrate without silent reassignment.
 
-### Mission 03 — shop drawing integrity ([#15](https://github.com/meistro57/PlanFlow/issues/15), review of [#19](https://github.com/meistro57/PlanFlow/pull/19))
+### Mission 03 — shop drawing integrity ([#15](https://github.com/meistro57/PlanFlow/issues/15), [#20](https://github.com/meistro57/PlanFlow/pull/20), review of [#19](https://github.com/meistro57/PlanFlow/pull/19))
 
 - Stop classifying an incomplete parts row as an assembly heading. Only rows with explicit ASSEMBLY/ASSY wording or marks become assembly headers; incomplete parts are retained with their original cell text, source page, row and location instead of being dropped or inventing assemblies.
 - Preserve and flag missing, unreadable, zero, negative and conflicting quantities, lengths and weights; accept common weight and feet-inch formats without turning missing values into confirmed zero. Reconcile assembly and drawing totals, retain duplicate part rows as duplicate candidates, and surface incomplete material groups.
