@@ -424,8 +424,8 @@ function build(P,opts){
  const itemSuspects=[];
  for(const p of P){const pm=metaOf(p);for(const i of p.items)for(const s of suspects(i.t))itemSuspects.push({s:pm.label,page:p.n??p.page,x:Math.round(i.x),y:Math.round(i.y),b:[Math.round(i.hw||30),Math.round(i.hh||12)],text:i.t,size:s.text,reason:s.reason,detail:s.reason==='partial'?'Partially parsed steel callout':'Suspected steel callout not recognized'})}
  const suspectPages=new Set(itemSuspects.map(a=>a.page));
- const sheets=P.filter(p=>p.hit.length||suspectPages.has(p.n??p.page)).map(p=>{const m=metaOf(p),hitsPlan=p.hit.some(h=>!h.exist&&!h.note&&h.main&&(h.ft||h.kind==='col'||h.kind==='beam'&&h.bare&&!h.unk));
-  return{p,s:m.label,label:m.label,legacy:m.legacy,printed:m.printed,key:m.key,uid:m.uid,page:p.n??p.page,plan:(p.plan&&hitsPlan)||suspectPages.has(p.n??p.page),scale:p.main&&p.main.txt}});
+ const sheets=P.filter(p=>p.hit.length||suspectPages.has(p.n??p.page)).map(p=>{const m=metaOf(p),hitsPlan=p.hit.some(h=>!h.exist&&!h.note&&h.main&&(h.ft||h.kind==='col'||h.kind==='beam'&&h.bare&&!h.unk)),audit=suspectPages.has(p.n??p.page);
+  return{p,s:m.label,label:m.label,legacy:m.legacy,printed:m.printed,key:m.key,uid:m.uid,page:p.n??p.page,plan:!!(p.plan&&hitsPlan),audit,scale:p.main&&p.main.txt}});
  for(const b of sheets)if(b.plan)for(const a of sheets){if(a===b||!a.plan||a.rep||!a.p.main||!b.p.main||a.p.main.ft>=b.p.main.ft)continue;let n=0;b.p.set.forEach(t=>a.p.set.has(t)&&n++);if(n/b.p.set.size>.5){b.rep=a.s;break}}
  const rows=[],planSizes=new Set(),pos=h=>{const o={x:Math.round(h.x),y:Math.round(h.y),b:[Math.round(h.hw||30),Math.round(h.hh||12)],...(h.a?{l:[...h.a,...h.b].map(Math.round)}:{})};if(h.q)Object.assign(o,{q:h.q,qt:h.qt,qf:h.qf,qp:h.qp});if(h.typ)o.typ=1;if(h.parts)o.parts=h.parts;if(h.t)o.t=h.t;return o};
  for(const q of sheets){if(!q.plan)continue;const g=new Map();
@@ -475,7 +475,7 @@ function build(P,opts){
   if(near.length<2)continue;const lo=near.reduce((a,b)=>b.ft<a.ft?b:a),hi=near.reduce((a,b)=>b.ft>a.ft?b:a);if(hi.ft===lo.ft)continue;
   const datums=[...new Set(near.map(l=>l.datum||''))],amb=near.length>2||datums.length>1,corr=f=>{const g=proj.get(Math.round(f*48)/48);return g?g.sheets.size:1};
   r.prop={s:r.s,page:r.page,size:r.size,lower:{ft:lo.ft,type:lo.type,label:lo.label},upper:{ft:hi.ft,type:hi.type,label:hi.label},diff:Math.round((hi.ft-lo.ft)*48)/48,conf:amb?'low':near.length===2?'high':'med',amb,datums,evidence:near.map(l=>({ft:l.ft,type:l.type,label:l.label,sheet:pm.label,printed:pm.printed,uid:pm.uid,page:p.n??p.page,x:l.x,y:l.y,txt:l.txt,datum:l.datum,sub:l.sub,corr:corr(l.ft)}))}}
- return{n,mine,text:[...text],levels,levelGroups,index:[...idx.values()],steel:{nav:NAV,marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,label:q.label,legacy:q.legacy,printed:q.printed,key:q.key,uid:q.uid,page:q.page,plan:!!q.plan,rep:q.rep||null,scale:q.scale})),rows,bp,audit}};
+ return{n,mine,text:[...text],levels,levelGroups,index:[...idx.values()],steel:{nav:NAV,marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,label:q.label,legacy:q.legacy,printed:q.printed,key:q.key,uid:q.uid,page:q.page,plan:!!q.plan,audit:!!q.audit,rep:q.rep||null,scale:q.scale})),rows,bp,audit}};
 }
 G.SteelReader={deduct,span,pieces,pieceAt,qflags,fingerprint,build,readPage,sizes,suspects,sectionKey,scaleOf,parseLen,elevations,clean,segs,shapes,runs,sheetId,skey,sheetNumber};
 })(typeof window!=='undefined'?window:globalThis);
