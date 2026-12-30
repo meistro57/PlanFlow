@@ -10,6 +10,20 @@
 - Normalize dropped leading zeros in HSS catalog keys such as `HSS6.625X.280` so they match the shape table, without inventing weights for sections that are not listed.
 - Add a source-linked recognition audit for suspected unparsed or partially parsed steel callouts and missing weights, shown in Callout check, queued for review and exported as CSV. Unknown callouts and missing weights are no longer silently treated as zero or confirmed.
 
+### Mission 01 review hardening ([#14](https://github.com/meistro57/PlanFlow/issues/14))
+
+- Open a sheet with only unrecognized structural callouts without failing verification; audit-only sheets are now included as reviewable sheets.
+- Invalidate row and callout verification decisions when quantities or related evidence are edited, so a previously verified count cannot stay marked verified after it changes.
+- Treat explicit quantities on distinct, identical-length member geometry as independent occurrences (for example `(4) W16X26` on two separate 20 ft lines sums to eight pieces), while repeated callouts on one line or without distinct geometry remain ambiguous and are not multiplied.
+- Show original extraction findings separately from current review status in the recognition audit and its CSV export, including verified, open, ignored and resolved states. The audit CSV remains in scope for the export-security work tracked in [#16](https://github.com/meistro57/PlanFlow/issues/16).
+
+### Mission 02 — sheet identity and alphanumeric detail references ([#14](https://github.com/meistro57/PlanFlow/issues/14))
+
+- Separate original printed sheet identifiers, normalized reference keys, unique page identities and disambiguating display labels. Duplicate printed IDs are preserved in reference resolution, both duplicates display with their page numbers, and targets stay ambiguous until a reviewer resolves them with a sheet rename.
+- Fix duplicate-sheet resolution through the actual PDF import path: reference links to duplicate sheets are queued as unresolved, are not clickable or exported as confident links, and candidates are shown in verification.
+- Recognize alphanumeric view identifiers such as `1A`, `2B` and `A1` in standalone bubbles, paired titles, slash references, split runs and rotated labels, while rejecting grid bubbles and unrelated text as views. Missing targets and ambiguous duplicate view IDs are queued rather than dropped.
+- Preserve decimal and alphabetic sheet suffixes, sheet label overrides, bookmarks and navigation. Row and verification state now follow the stable page identity across sheet renames and legacy edit keys migrate without silent reassignment.
+
 ## v0.5.1 — takeoff accuracy fixes
 
 - Open PDFs that carry visible annotations again, including Bluebeam-style markups, AutoCAD SHX text and PlanFlow's own marked-up output. These failed with "Assignment to constant variable" since v0.2.0.

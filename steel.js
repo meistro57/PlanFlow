@@ -108,8 +108,10 @@ function span(lo,hi,ded){
 function pieces(row,get){return qflags(row,get).q}
 function rowCtx(row,get){
  const g=get||(()=>undefined),act=row.at.map((a,i)=>({a,i,e:g(i)||{}})).filter(o=>o.e.st!=='ignored');
- const typ=act.some(o=>o.a.typ),ex=act.filter(o=>o.a.q!=null&&+o.a.q>0),amb=!row.ref&&(typ||(act.length>1&&ex.length>0)),mult=!row.ref&&!amb&&act.length===1&&ex.length===1&&+ex[0].a.q>1;
- return{act,typ,ex,amb,mult};
+ const typ=act.some(o=>o.a.typ),ex=act.filter(o=>o.a.q!=null&&+o.a.q>0),lk=a=>Array.isArray(a.l)?a.l.join(','):'';
+ const distinct=act.length>1&&act.every(o=>Array.isArray(o.a.l))&&new Set(act.map(o=>lk(o.a))).size===act.length;
+ const amb=!row.ref&&(typ||(act.length>1&&ex.length>0&&!distinct)),mult=!row.ref&&!amb&&ex.some(o=>+o.a.q>1);
+ return{act,typ,ex,amb,mult,distinct};
 }
 function validQ(v){return v!=null&&v!==''&&Number.isSafeInteger(+v)&&+v>=0}
 function pieceAt(row,ai,get){
@@ -167,7 +169,7 @@ function sheetNumber(items,W,H){
  .sort((a,b)=>b.score-a.score);
  return candidates[0]?.id||null;
 }
-const titleText=t=>/[A-Z]{4}/i.test(t)&&! /^(?:SIM(?:ILAR)?\.?|PROJECT(?:\s+(?:NUMBER|NO\.?|NAME))?\s*:?|DRAWN BY|CHECKED BY|DATE|SCALE|SHEET(?: NUMBER| NO\.?)?|REVISION|ISSUE)\s*:?$/i.test(t);
+const titleText=t=>/[A-Z]{4}/i.test(t)&&! /^(?:SIM(?:ILAR)?\.?|PROJECT(?:\s+(?:NUMBER|NO\.?|NAME))?\s*:?|DRAWN BY|CHECKED BY|DATE|SCALE|SHEET(?: NUMBER| NO\.?)?|REVISION|ISSUE|GRID(?:\s*LINES?)?\.?|AXIS\.?)\s*:?$/i.test(t);
 const ADDR=/\b(?:STREET|AVENUE|AVE|BOULEVARD|BLVD|ROAD|DRIVE|DR|LANE|HIGHWAY|HWY|CITY|STATE|ZIP|SUITE|LLC|INC|CORP|USA|CANADA)\b\.?|,\s*[A-Z]{2}(?:\s+\d{5})?|^\s*\d+\s+/i;
 const ELEV=/\bT\s*\/\s*(?:FF|FTG|SLAB|STEEL|DECK|FIN|CONC|F\.?\s*F|B\.?\s*B)|TOP\s+OF|ELEV(?:ATION)?\s*[:=]?|'\s*-?\s*\d/i;
 // structural drawing list on a general-notes sheet: "S1.0b FOUNDATION PLAN" -> {id,title}
@@ -301,16 +303,30 @@ async function readPage(page,OPS){
 const FT=/(\d+)'\s*-?\s*(?:(\d+)(?![\d\/]))?\s*(?:(\d+)\/(\d+))?\s*"?\s*$/;
 // ---- sheet names, view titles, section bubbles ----
 const skey=t=>t.toUpperCase().replace(/[\s\-]/g,'').replace(/^([A-Z]+)0+(?=\d)/,'$1');
+const printedOf=p=>p.printed??p.name??('Page '+(p.n??p.page));
+function sheetMeta(P){
+ const ks=P.map(p=>skey(printedOf(p))),cnt={};ks.forEach(k=>cnt[k]=(cnt[k]||0)+1);const seen={},out=new Map();
+ for(const p of P){const printed=printedOf(p),key=skey(printed),n=(seen[key]=(seen[key]||0)+1),dupe=cnt[key]>1,label=dupe?`${printed} (page ${p.n??p.page})`:printed,legacy=dupe&&n>1?label:printed;
+  out.set(p.n??p.page,{printed,key,uid:'p'+(p.n??p.page),page:p.n??p.page,label,legacy,dup:dupe})}
+ return out;
+}
+const VIDSRC='(?:\\d{1,2}[A-Z]{1,2}|[A-Z]{1,2}\\d{1,2}|\\d{1,2}|[A-Z]{1,2})';
+const VIDRX=new RegExp('^'+VIDSRC+'$');
+const SLASHREF=new RegExp('\\b('+VIDSRC+')\\s*\\/\\s*([A-Z]{1,3}[ \\-.]?\\d{1,3}(?:[.\\-]\\d{1,3})?[A-Z]?)\\b','g');
+const isVid=t=>VIDRX.test(clean(t).toUpperCase());
+const vidTok=t=>{const m=new RegExp('^('+VIDSRC+')\\s*(\\/)?$').exec(clean(t).toUpperCase());return m?{id:m[1],slash:!!m[2]}:null};
+const sheetTok=t=>{const m=/^(\s*\/\s*)?([A-Z]{1,3}[ \-.]?\d{1,3}(?:[.\-]\d{1,3})?[A-Z]?)$/.exec(clean(String(t??'')).toUpperCase());return m?{id:m[2],slash:!!m[1]}:null};
 function nav(P,idx){
- const by=new Map();P.forEach(p=>{const k=skey(p.name);if(!by.has(k))by.set(k,p)});const pre=new Set([...by.keys()].map(k=>k.replace(/\d.*/,'')));
- const cnt={};P.forEach(p=>cnt[skey(p.name)]=(cnt[skey(p.name)]||0)+1);const dup=new Set(Object.keys(cnt).filter(k=>cnt[k]>1));
- const known=t=>SHEET.test(t)&&pre.has(skey(t).replace(/\d.*/,''));
- const sheets=[],links=[],seen=[];
+ const meta=sheetMeta(P),metaOf=p=>meta.get(p.n??p.page),by=new Map();
+ P.forEach(p=>{const m=metaOf(p);let a=by.get(m.key);if(!a)by.set(m.key,a=[]);a.push({p,meta:m})});
+ const known=t=>SHEET.test(t);
+ const sheets=[],links=[];
  for(const p of P){const W=p.W,H=p.H,ht=i=>i.h||Math.min(i.hh*2-10,40),views=[];p.refs=[];
-  const no=p.items.filter(i=>i.src==='text'&&skey(i.t)===skey(p.name)&&i.x>W*.8&&i.y>H*.75).sort((a,b)=>b.h-a.h)[0];
+  const pm=metaOf(p);
+  const no=p.items.filter(i=>i.src==='text'&&skey(i.t)===pm.key&&i.x>W*.8&&i.y>H*.75).sort((a,b)=>b.h-a.h)[0];
   for(const r of p.items){if(r===no||!SHEET.test(r.t)||!known(r.t))continue;const h=ht(r);
-   const num=p.items.filter(n=>/^(\d{1,2}|[A-Z]{1,2}|[A-Z]\d)$/.test(n.t)&&Math.abs(n.x-r.x)<Math.max(h*1.1,7)&&r.y-n.y>h*.5&&r.y-n.y<h*2.6).sort((a,b)=>(r.y-a.y)-(r.y-b.y))[0];
-   if(!num)continue;const own=skey(r.t)===skey(p.name);
+   const num=p.items.filter(n=>n!==r&&isVid(n.t)&&Math.abs(n.x-r.x)<Math.max(h*1.1,7)&&r.y-n.y>h*.5&&r.y-n.y<h*2.6).sort((a,b)=>(r.y-a.y)-(r.y-b.y))[0];
+   if(!num)continue;const own=skey(r.t)===pm.key;
    // a view title has words of about the same size just right of its bubble
    const T=own?p.items.filter(t=>t.src==='text'&&t.h>=h*.95&&titleText(t.t)&&!SHEET.test(t.t)&&t.x-t.hw>r.x&&t.x-t.hw-r.x<h*5&&Math.abs(t.y-(num.y+r.y)/2)<h*1.8).sort((a,b)=>a.y-b.y):[];
    if(T.length&&h>=9)views.push({n:num.t,title:[...new Set(T.map(t=>t.t))].join(' '),x:r.x,y:(num.y+r.y)/2,h,x1:Math.max(...T.map(t=>t.x+t.hw))});
@@ -318,7 +334,7 @@ function nav(P,idx){
   // standalone numbered view titles: a bubble number with title text beside it and
   // circle/scale support, but no repeated sheet id; inherit this sheet's id
   const hl=i=>(i.ad>45&&i.ad<135?i.hh:i.hw)-5,beside=(n,t)=>{const rad=n.ad*Math.PI/180,ux=Math.cos(rad),uy=Math.sin(rad),dx=t.x-n.x,dy=t.y-n.y,along=dx*ux+dy*uy,perp=Math.abs(-dx*uy+dy*ux);return{along,perp,edge:along-hl(t)}};
-  for(const n of p.items){if(n.src!=='text'||!/^(\d{1,2}|[A-Z]{1,2}|[A-Z]\d)$/.test(n.t))continue;
+  for(const n of p.items){if(n.src!=='text'||n===no||!isVid(n.t))continue;
    if(views.some(v=>v.n===n.t&&Math.hypot(v.x-n.x,v.y-n.y)<n.h*3))continue;if(p.refs.some(r=>r.n===n.t&&Math.hypot((r.box[0]+r.box[2])/2-n.x,(r.box[1]+r.box[3])/2-n.y)<n.h*4))continue;
    const T=p.items.filter(t=>t.src==='text'&&t!==n&&t.h>=n.h*.8&&titleText(t.t)&&!SHEET.test(t.t)&&beside(n,t).perp<n.h*2&&beside(n,t).edge>-n.h*1.2&&beside(n,t).edge<n.h*6).sort((a,b)=>beside(n,a).edge-beside(n,b).edge);
    if(!T.length)continue;
@@ -326,15 +342,24 @@ function nav(P,idx){
    const hasScale=p.scales.some(s=>s.x>n.x-n.h*2&&s.x<n.x+n.h*12&&s.y<n.y-n.h*3&&s.y>n.y-n.h*9);
    if(!circ&&!hasScale)continue;
    views.push({n:n.t,title:[...new Set(T.map(t=>t.t))].join(' '),x:n.x,y:n.y,h:n.h,x1:Math.max(...T.map(t=>t.x+t.hw)),standalone:1})}
-  for(const i of p.items){for(const m of i.t.toUpperCase().matchAll(/\b([0-9]{1,2}|[A-Z])\s*\/\s*([A-Z]{1,3}[ \-.]?\d{1,3}(?:[.\-]\d{1,3})?[A-Z]?)\b/g))if(known(m[2]))p.refs.push({n:m[1],k:skey(m[2]),box:[i.x-i.hw,i.y-i.hh,i.x+i.hw,i.y+i.hh]});
+  for(const i of p.items){for(const m of i.t.toUpperCase().matchAll(new RegExp(SLASHREF.source,'g')))if(known(m[2]))p.refs.push({n:m[1],k:skey(m[2]),box:[i.x-i.hw,i.y-i.hh,i.x+i.hw,i.y+i.hh]});
    const m=/\bSEE (?:SHEET|DWG\.?|DRAWING|PLAN|PAGE)\s+([A-Z]{1,3}[ \-.]?\d{1,3}(?:[.\-]\d{1,3})?[A-Z]?)\b/.exec(i.t.toUpperCase());if(m&&known(m[1]))p.refs.push({n:'',k:skey(m[1]),box:[i.x-i.hw,i.y-i.hh,i.x+i.hw,i.y+i.hh]})}
   // rotated match-line references: "n / SHEET" split across runs along a rotated axis
-  for(const r of p.items){if(r.src!=='text'||r.ad<60||r.ad>120||!SHEET.test(r.t)||!known(r.t)||r===no)continue;
-   if(p.refs.some(x=>x.k===skey(r.t)&&Math.hypot((x.box[0]+x.box[2])/2-r.x,(x.box[1]+x.box[3])/2-r.y)<r.h*3))continue;
+  for(const r of p.items){if(r.src!=='text'||r.ad<60||r.ad>120||r===no)continue;const rt=sheetTok(r.t);if(!rt||!known(rt.id))continue;
+   if(p.refs.some(x=>x.k===skey(rt.id)&&Math.hypot((x.box[0]+x.box[2])/2-r.x,(x.box[1]+x.box[3])/2-r.y)<r.h*3))continue;
    const rad=r.ad*Math.PI/180,ux=Math.cos(rad),uy=Math.sin(rad),along=(a,b)=>(b.x-a.x)*ux+(b.y-a.y)*uy,perp=(a,b)=>Math.abs(-(b.x-a.x)*uy+(b.y-a.y)*ux);
-   const num=p.items.filter(n=>n.src==='text'&&/^(\d{1,2}|[A-Z]{1,2}|[A-Z]\d)$/.test(n.t)&&perp(r,n)<Math.max(r.h*1.4,9)&&along(n,r)>r.h*.4&&along(n,r)<r.h*3.2).sort((a,b)=>along(b,r)-along(a,r))[0];
+   const num=p.items.filter(n=>n.src==='text'&&n!==r&&vidTok(n.t)&&perp(r,n)<Math.max(r.h*1.4,9)&&Math.abs(along(n,r))>r.h*.4&&Math.abs(along(n,r))<r.h*3.2).sort((a,b)=>Math.abs(along(a,r))-Math.abs(along(b,r)))[0];
    if(!num)continue;
-   p.refs.push({n:num.t,k:skey(r.t),box:[Math.min(r.x,num.x)-Math.max(r.hw,num.hw),Math.min(r.y,num.y)-Math.max(r.hh,num.hh),Math.max(r.x,num.x)+Math.max(r.hw,num.hw),Math.max(r.y,num.y)+Math.max(r.hh,num.hh)]})}
+   p.refs.push({n:vidTok(num.t).id,k:skey(rt.id),box:[Math.min(r.x,num.x)-Math.max(r.hw,num.hw),Math.min(r.y,num.y)-Math.max(r.hh,num.hh),Math.max(r.x,num.x)+Math.max(r.hw,num.hw),Math.max(r.y,num.y)+Math.max(r.hh,num.hh)]})}
+  // split horizontal references: view id, optional slash run, sheet id
+  for(const r of p.items){if(r.src!=='text'||r===no)continue;const rt=sheetTok(r.t);if(!rt||!known(rt.id))continue;
+   for(const n of p.items){if(n===r||n.src!=='text')continue;const vt=vidTok(n.t);if(!vt||!(n.x<r.x))continue;
+    if(Math.abs(n.y-r.y)>Math.max(n.h||0,r.h||0)*1.6||r.x-n.x>Math.max((r.h||12)*10,160))continue;
+    const sl=p.items.find(q=>q.src==='text'&&q!==n&&q!==r&&/^\/+$/.test(clean(q.t))&&Math.abs(q.y-r.y)<Math.max(q.h||0,r.h||0)*1.6&&q.x>Math.min(n.x,r.x)&&q.x<Math.max(n.x,r.x));
+    if(!(rt.slash||vt.slash||sl))continue;
+    const ks=skey(rt.id),box=[Math.min(n.x-n.hw,r.x-r.hw),Math.min(n.y-n.hh,r.y-r.hh),Math.max(n.x+n.hw,r.x+r.hw),Math.max(n.y+n.hh,r.y+r.hh)].map(Math.round);
+    if(p.refs.some(x=>x.k===ks&&x.n===vt.id&&Math.abs(((x.box[0]+x.box[2])/2)-((box[0]+box[2])/2))<30&&Math.abs(((x.box[1]+x.box[3])/2)-((box[1]+box[3])/2))<30))continue;
+    p.refs.push({n:vt.id,k:ks,box});}}
   // each view owns the space above its title, up to the next title over, right, and the title block
   const tb=no?Math.min(no.x-100,W*.94):W*.94;
   for(const v of views){const m=v.h*1.9,right=views.filter(o=>o!==v&&Math.abs(o.y-v.y)<v.h*3&&o.x>v.x+20).map(o=>o.x-m),x1=Math.min(tb,...right),x0=Math.max(10,v.x-m);
@@ -351,12 +376,16 @@ function nav(P,idx){
    if(m&&n===sib.length&&n>1){b[1]=b[3]-m;continue}if(b[2]-b[0]>W*.6)b[2]=Math.max(v.x1+20,b[0]+864);if(hh>H*.62)b[1]=b[3]-Math.max(504,(b[2]-b[0])*.9)}
   views.sort((a,b)=>a.n.localeCompare(b.n,'en',{numeric:true}));p.views=views;
   const tt=no&&p.items.filter(t=>t.src==='text'&&titleText(t.t)&&!ADDR.test(t.t)&&!ELEV.test(t.t)&&t.y<no.y&&no.y-t.y<130&&Math.abs(t.x-no.x)<150).sort((a,b)=>b.h-a.h||(no.y-a.y)-(no.y-b.y))[0];
-  sheets.push({page:p.n,s:p.name,title:tt?tt.t:(idx?.get(skey(p.name))?.title||''),views:views.map(v=>({n:v.n,title:v.title,box:v.box.map(Math.round)}))})}
- for(const p of P)for(const r of p.refs){const b=r.box.map(Math.round);if(links.some(l=>l.page===p.n&&l.n===r.n&&l.k===r.k&&Math.abs(l.box[0]-b[0])<6&&Math.abs(l.box[1]-b[1])<6))continue;
-  const q=by.get(r.k);
-  if(!q){links.push({page:p.n,s:p.name,n:r.n,k:r.k,box:b,to:0,toS:r.k,at:null,bad:'sheet'});continue}
-  const vs=q.views.filter(v=>v.n===r.n),v=vs.length===1?vs[0]:null;
-  links.push({page:p.n,s:p.name,n:r.n,k:r.k,box:b,to:q.n,toS:q.name,at:v?v.box.map(Math.round):null,bad:dup.has(r.k)?'amb':r.n&&!v?(vs.length>1?'amb':'view'):''})}
+  sheets.push({page:p.n??p.page,s:pm.label,label:pm.label,legacy:pm.legacy,printed:pm.printed,key:pm.key,uid:pm.uid,title:tt?tt.t:(idx?.get(pm.key)?.title||''),views:views.map(v=>({n:v.n,title:v.title,box:v.box.map(Math.round)}))})}
+ for(const p of P)for(const r of p.refs){const b=r.box.map(Math.round),pg=p.n??p.page;if(links.some(l=>l.page===pg&&l.n===r.n&&l.k===r.k&&Math.abs(l.box[0]-b[0])<6&&Math.abs(l.box[1]-b[1])<6))continue;
+  const src=metaOf(p),cands=by.get(r.k)||[];
+  if(!cands.length){links.push({page:pg,s:src.label,printed:src.printed,n:r.n,k:r.k,box:b,to:0,toS:r.k,at:null,bad:'sheet',cands:[]});continue}
+  if(cands.length>1){links.push({page:pg,s:src.label,printed:src.printed,n:r.n,k:r.k,box:b,to:0,toS:r.k,at:null,bad:'amb',cands:cands.map(c=>({page:c.p.n??c.p.page,label:c.meta.label,printed:c.meta.printed}))});continue}
+  const {p:q,meta:qm}=cands[0],vs=r.n?q.views.filter(v=>v.n===r.n):[];
+  if(r.n&&!vs.length){links.push({page:pg,s:src.label,printed:src.printed,n:r.n,k:r.k,box:b,to:0,toS:qm.label,at:null,bad:'view',cands:[{page:q.n??q.page,label:qm.label,printed:qm.printed}]});continue}
+  if(r.n&&vs.length>1){links.push({page:pg,s:src.label,printed:src.printed,n:r.n,k:r.k,box:b,to:0,toS:qm.label,at:null,bad:'amb',cands:vs.map(v=>({page:q.n??q.page,label:qm.label,printed:qm.printed,view:v.n,title:v.title}))});continue}
+  const v=vs.length?vs[0]:null;
+  links.push({page:pg,s:src.label,printed:src.printed,n:r.n,k:r.k,box:b,to:q.n??q.page,toS:qm.label,at:v?v.box.map(Math.round):null,bad:''})}
  return{sheets,links};
 }
 // pages: [{name, ...readPage()}] in order
@@ -391,7 +420,12 @@ function build(P,opts){
   // two tags on one line: same size counts once, different sizes is a conflict
   const on=p.hit.filter(h=>h.ft);on.forEach((h,i)=>{for(const g of on.slice(0,i)){if(g.dup||!(same(g.a,h.a)&&same(g.b,h.b)||same(g.a,h.b)&&same(g.b,h.a)))continue;if(g.size!==h.size&&!g.unk&&!h.unk)g.conf=h.size;h.dup=1;break}});
   p.loose=free.filter(r=>!r.taken)}
- const sheets=P.filter(p=>p.hit.length).map(p=>({p,s:p.name,page:p.n,plan:p.plan&&p.hit.some(h=>!h.exist&&!h.note&&h.main&&(h.ft||h.kind==='col'||h.kind==='beam'&&h.bare&&!h.unk)),scale:p.main&&p.main.txt}));
+ const metas=sheetMeta(P),metaOf=p=>metas.get(p.n??p.page);
+ const itemSuspects=[];
+ for(const p of P){const pm=metaOf(p);for(const i of p.items)for(const s of suspects(i.t))itemSuspects.push({s:pm.label,page:p.n??p.page,x:Math.round(i.x),y:Math.round(i.y),b:[Math.round(i.hw||30),Math.round(i.hh||12)],text:i.t,size:s.text,reason:s.reason,detail:s.reason==='partial'?'Partially parsed steel callout':'Suspected steel callout not recognized'})}
+ const suspectPages=new Set(itemSuspects.map(a=>a.page));
+ const sheets=P.filter(p=>p.hit.length||suspectPages.has(p.n??p.page)).map(p=>{const m=metaOf(p),hitsPlan=p.hit.some(h=>!h.exist&&!h.note&&h.main&&(h.ft||h.kind==='col'||h.kind==='beam'&&h.bare&&!h.unk));
+  return{p,s:m.label,label:m.label,legacy:m.legacy,printed:m.printed,key:m.key,uid:m.uid,page:p.n??p.page,plan:(p.plan&&hitsPlan)||suspectPages.has(p.n??p.page),scale:p.main&&p.main.txt}});
  for(const b of sheets)if(b.plan)for(const a of sheets){if(a===b||!a.plan||a.rep||!a.p.main||!b.p.main||a.p.main.ft>=b.p.main.ft)continue;let n=0;b.p.set.forEach(t=>a.p.set.has(t)&&n++);if(n/b.p.set.size>.5){b.rep=a.s;break}}
  const rows=[],planSizes=new Set(),pos=h=>{const o={x:Math.round(h.x),y:Math.round(h.y),b:[Math.round(h.hw||30),Math.round(h.hh||12)],...(h.a?{l:[...h.a,...h.b].map(Math.round)}:{})};if(h.q)Object.assign(o,{q:h.q,qt:h.qt,qf:h.qf,qp:h.qp});if(h.typ)o.typ=1;if(h.parts)o.parts=h.parts;if(h.t)o.t=h.t;return o};
  for(const q of sheets){if(!q.plan)continue;const g=new Map();
@@ -403,45 +437,45 @@ function build(P,opts){
  for(const q of sheets)for(const h of q.p.hit){if(planSizes.has(h.size)||h.exist||h.note||h.unk)continue;let r=ref.get(h.size);if(!r){ref.set(h.size,r={s:q.s,page:q.page,size:h.size,kind:h.kind,f:null,q:0,ref:1,at:[pos(h)],...(h.parts?{parts:h.parts,comp:h.comp}:{})});rows.push(r)}}
  const W=opts&&opts.weight,audit=[],audSeen=new Set();
  const aud=o=>{const k=[o.page,o.reason,o.x,o.y,o.text,o.size].join('|');if(audSeen.has(k))return;audSeen.add(k);audit.push({id:'aud|'+k,...o})};
- for(const p of P)for(const i of p.items)for(const s of suspects(i.t))aud({s:p.name,page:p.n,x:Math.round(i.x),y:Math.round(i.y),b:[Math.round(i.hw||30),Math.round(i.hh||12)],text:i.t,size:s.text,reason:s.reason,detail:s.reason==='partial'?'Partially parsed steel callout':'Suspected steel callout not recognized'});
+ for(const a of itemSuspects)aud(a);
  for(const r of rows){const a=r.at[0];if(!a)continue;
   if(r.unk)aud({s:r.s,page:r.page,x:a.x,y:a.y,b:a.b,text:a.t||(r.loose?'Beam line with no size':'HEADER'),size:r.loose?'UNLABELED':'HEADER',kind:r.kind,reason:r.loose?'unlabeled-beam':'unknown-size',detail:r.loose?'Beam line with no size callout':'Header without a size'});
   if(!r.unk&&W&&W(r.size)==null)for(const a of r.at)aud({s:r.s,page:r.page,x:a.x,y:a.y,b:a.b,text:a.t||r.size,size:r.size,kind:r.kind,reason:'missing-weight',detail:'No weight in the shape table for '+sectionKey(r.size)});
   const qf=qflags(r,()=>({}));
   if(qf.typ)aud({s:r.s,page:r.page,x:a.x,y:a.y,b:a.b,text:a.t||r.size,size:r.size,kind:r.kind,reason:'typ-note',detail:'TYP note; quantity kept at one per occurrence for review'});
   else if(qf.amb)aud({s:r.s,page:r.page,x:a.x,y:a.y,b:a.b,text:a.t||r.size,size:r.size,kind:r.kind,reason:'ambiguous-quantity',detail:'Repeated explicit quantities; not multiplied automatically'});
-  else if(qf.mult)aud({s:r.s,page:r.page,x:a.x,y:a.y,b:a.b,text:a.t||r.size,size:r.size,kind:r.kind,reason:'multiplied-callout',detail:'Explicit callout quantity '+qf.q+' requires review'});
+  else if(qf.mult)aud({s:r.s,page:r.page,x:a.x,y:a.y,b:a.b,text:a.t||r.size,size:r.size,kind:r.kind,reason:'multiplied-callout',detail:qf.parsed.length>1?'Explicit callout quantities '+qf.parsed.join(' + ')+' require review':'Explicit callout quantity '+qf.q+' requires review'});
  }
  audit.sort((a,b)=>(a.page||0)-(b.page||0)||a.y-b.y||a.x-b.x);
  const text=new Map(),mine=[],cnt=new Map();let n=0;
- for(const p of P){for(const i of p.items){if(i.t.length<3)continue;n++;let t=text.get(i.t);if(!t)text.set(i.t,t={});t[p.name]=(t[p.name]||0)+1}
-  for(const m of p.marks){n++;const l=FT.test(m.t)?m.t.replace(FT,'').trim():'',z=sizes(m.t)[0],o={s:p.name,sub:m.sub,c:m.t,l:'',d:'',by:m.who,n:null,f:null};
+ for(const p of P){const pm=metaOf(p),label=pm.label;for(const i of p.items){if(i.t.length<3)continue;n++;let t=text.get(i.t);if(!t)text.set(i.t,t={});t[label]=(t[label]||0)+1}
+  for(const m of p.marks){n++;const l=FT.test(m.t)?m.t.replace(FT,'').trim():'',z=sizes(m.t)[0],o={s:label,printed:pm.printed,sub:m.sub,c:m.t,l:'',d:'',by:m.who,n:null,f:null};
    if(l&&z){o.l=l;o.c=FT.exec(m.t)[0]}
-   else if(/^(HSS|PIPE|W\d|\d[\d\-\/]*" DIA)/i.test(m.t)&&m.t.length<32){const k=p.name+'|'+m.t,e=cnt.get(k);if(e){e.n++;continue}o.l=m.t;o.sub='Count';o.n=1;cnt.set(k,o)}
+   else if(/^(HSS|PIPE|W\d|\d[\d\-\/]*" DIA)/i.test(m.t)&&m.t.length<32){const k=label+'|'+m.t,e=cnt.get(k);if(e){e.n++;continue}o.l=m.t;o.sub='Count';o.n=1;cnt.set(k,o)}
    mine.push(o)}}
- const marks=[];for(const p of P){const k=new Set();for(const h of p.hit){if(h.unk)continue;const id=h.size+Math.round(h.x)+'|'+Math.round(h.y);if(k.has(id))continue;k.add(id);const same=p.hit.filter(o=>o.x===h.x&&o.y===h.y&&!o.unk);if(same[0]!==h)continue;
-  marks.push({page:p.n,s:p.name,kind:h.kind,size:same.map(o=>o.size).join(', '),...pos(h),...(h.ft?{f:Math.round(h.ft*48)/48}:{})})}}
+ const marks=[];for(const p of P){const pm=metaOf(p),k=new Set();for(const h of p.hit){if(h.unk)continue;const id=h.size+Math.round(h.x)+'|'+Math.round(h.y);if(k.has(id))continue;k.add(id);const same=p.hit.filter(o=>o.x===h.x&&o.y===h.y&&!o.unk);if(same[0]!==h)continue;
+  marks.push({page:p.n??p.page,s:pm.label,printed:pm.printed,kind:h.kind,size:same.map(o=>o.size).join(', '),...pos(h),...(h.ft?{f:Math.round(h.ft*48)/48}:{})})}}
  const idx=drawingIndex(P),NAV=nav(P,idx);
  const explicit=l=>/\bEL(?:EV)?\.?|[+-]\d+\s*'|\bDATUM\b|\bT\s*\/\s*\w/.test(l.txt||'');
- const levels=[];for(const p of P)for(const l of (p.levels||[]))levels.push({...l,sheet:p.name,page:p.n,view:(p.views||[]).find(v=>l.x>=v.box[0]&&l.x<=v.box[2]&&l.y>=v.box[1]&&l.y<=v.box[3])?.title||'',conf:explicit(l)?'high':'low'});
+ const levels=[];for(const p of P){const pm=metaOf(p);for(const l of (p.levels||[]))levels.push({...l,sheet:pm.label,printed:pm.printed,uid:pm.uid,page:p.n??p.page,view:(p.views||[]).find(v=>l.x>=v.box[0]&&l.x<=v.box[2]&&l.y>=v.box[1]&&l.y<=v.box[3])?.title||'',conf:explicit(l)?'high':'low'})}
  // group duplicate elevations, retaining every source occurrence
  const groups=new Map();for(const l of levels){const k=Math.round(l.ft*48)/48;let g=groups.get(k);if(!g){g={ft:l.ft,type:l.type,label:l.label,datum:l.datum,occ:[]};groups.set(k,g)}g.occ.push(l);if(l.datum&&!g.datum)g.datum=l.datum;if(!g.type&&l.type)g.type=l.type}
  const levelGroups=[...groups.values()].map(g=>{const sheets=[...new Set(g.occ.map(l=>l.sheet))];return{ft:Math.round(g.ft*48)/48,type:g.type,label:g.occ.slice().sort((a,b)=>(b.label||'').length-(a.label||'').length)[0].label,datum:g.datum,n:g.occ.length,sheets,conf:sheets.length>1||g.occ.some(l=>l.conf==='high')?'high':'low',occ:g.occ}}).sort((a,b)=>a.ft-b.ft);
  // stable preliminary column marks, top-to-bottom by sheet then position
  const cols=rows.filter(r=>r.kind==='col').sort((a,b)=>(a.page||0)-(b.page||0)||(a.at[0]?.y||0)-(b.at[0]?.y||0)||(a.at[0]?.x||0)-(b.at[0]?.x||0));cols.forEach((r,i)=>{r.mark='C'+(i+1)});
  // project level index (rounded value -> sheets where it appears) for cross-sheet corroboration
- const proj=new Map();for(const p of P)for(const l of (p.levels||[]))if(l.type){const k=Math.round(l.ft*48)/48;let g=proj.get(k);if(!g)proj.set(k,g={ft:l.ft,type:l.type,label:l.label,sheets:new Set()});g.sheets.add(p.name)}
+ const proj=new Map();for(const p of P){const pm=metaOf(p);for(const l of (p.levels||[]))if(l.type){const k=Math.round(l.ft*48)/48;let g=proj.get(k);if(!g)proj.set(k,g={ft:l.ft,type:l.type,label:l.label,sheets:new Set()});g.sheets.add(pm.label)}}
  // evidence-based column height proposals: nearby elevation levels on the same sheet
  const viewBox=(p,x,y)=>{const v=(p.views||[]).find(v=>x>=v.box[0]&&x<=v.box[2]&&y>=v.box[1]&&y<=v.box[3]);return v?v.box:null};
- for(const r of rows){if(r.kind!=='col')continue;const p=P[r.page-1];if(!p||!(p.levels||[]).some(l=>l.type))continue;
+ for(const r of rows){if(r.kind!=='col')continue;const p=P[r.page-1];if(!p||!(p.levels||[]).some(l=>l.type))continue;const pm=metaOf(p);
   const lv=p.levels.filter(l=>l.type),R=r.ref?420:240,seen=new Set(),near=[];
   for(const a of r.at){const bx=viewBox(p,a.x,a.y);
    for(const l of lv){const k=Math.round(l.ft*48)/48;if(seen.has(k))continue;const inside=bx&&l.x>=bx[0]&&l.x<=bx[2]&&l.y>=bx[1]&&l.y<=bx[3];
     if(inside||Math.hypot(l.x-a.x,l.y-a.y)<=R){seen.add(k);near.push(l)}}}
   if(near.length<2)continue;const lo=near.reduce((a,b)=>b.ft<a.ft?b:a),hi=near.reduce((a,b)=>b.ft>a.ft?b:a);if(hi.ft===lo.ft)continue;
   const datums=[...new Set(near.map(l=>l.datum||''))],amb=near.length>2||datums.length>1,corr=f=>{const g=proj.get(Math.round(f*48)/48);return g?g.sheets.size:1};
-  r.prop={s:r.s,page:r.page,size:r.size,lower:{ft:lo.ft,type:lo.type,label:lo.label},upper:{ft:hi.ft,type:hi.type,label:hi.label},diff:Math.round((hi.ft-lo.ft)*48)/48,conf:amb?'low':near.length===2?'high':'med',amb,datums,evidence:near.map(l=>({ft:l.ft,type:l.type,label:l.label,sheet:p.name,page:p.n,x:l.x,y:l.y,txt:l.txt,datum:l.datum,sub:l.sub,corr:corr(l.ft)}))}}
- return{n,mine,text:[...text],levels,levelGroups,index:[...idx.values()],steel:{nav:NAV,marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,page:q.page,plan:!!q.plan,rep:q.rep||null,scale:q.scale})),rows,bp,audit}};
+  r.prop={s:r.s,page:r.page,size:r.size,lower:{ft:lo.ft,type:lo.type,label:lo.label},upper:{ft:hi.ft,type:hi.type,label:hi.label},diff:Math.round((hi.ft-lo.ft)*48)/48,conf:amb?'low':near.length===2?'high':'med',amb,datums,evidence:near.map(l=>({ft:l.ft,type:l.type,label:l.label,sheet:pm.label,printed:pm.printed,uid:pm.uid,page:p.n??p.page,x:l.x,y:l.y,txt:l.txt,datum:l.datum,sub:l.sub,corr:corr(l.ft)}))}}
+ return{n,mine,text:[...text],levels,levelGroups,index:[...idx.values()],steel:{nav:NAV,marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,label:q.label,legacy:q.legacy,printed:q.printed,key:q.key,uid:q.uid,page:q.page,plan:!!q.plan,rep:q.rep||null,scale:q.scale})),rows,bp,audit}};
 }
 G.SteelReader={deduct,span,pieces,pieceAt,qflags,fingerprint,build,readPage,sizes,suspects,sectionKey,scaleOf,parseLen,elevations,clean,segs,shapes,runs,sheetId,skey,sheetNumber};
 })(typeof window!=='undefined'?window:globalThis);
