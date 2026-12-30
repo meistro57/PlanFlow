@@ -39,7 +39,7 @@
 - Treat zero-weight parts, conflicting quantity/weight values and weights derived from assumed quantities as incomplete. Known partial totals stay separate from estimates that are genuinely complete.
 - Require a renewed explicit stamp selection whenever the active drawing set changes, including importing additional drawings in the same session, removing drawings or toggling inclusion.
 
-### Mission 04 — export security and release readiness ([#16](https://github.com/meistro57/PlanFlow/issues/16))
+### Mission 04 — export security and release readiness ([#16](https://github.com/meistro57/PlanFlow/issues/16), [#21](https://github.com/meistro57/PlanFlow/pull/21))
 
 - Centralize CSV and spreadsheet clipboard serialization in shared `export.js` for both workspaces. Untrusted text is neutralized when a spreadsheet formula could begin with `=`, `+`, `-` or `@`, including after leading whitespace, tabs, newlines, BOM or control-character evasions.
 - Keep validated numeric values and signed elevations numeric while escaping commas, quotes, multiline values and Unicode for CSV and clipboard output. Cover takeoff, reconciliation, column schedule, recognition audit, shop materials, individual parts and clipboard exports.
