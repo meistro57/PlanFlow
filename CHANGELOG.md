@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.6.0 — unreleased / Mission 01 member and datum intelligence ([#22](https://github.com/meistro57/PlanFlow/issues/22))
+## v0.6.0 — unreleased / Mission 01 member and datum intelligence ([#22](https://github.com/meistro57/PlanFlow/issues/22), [#23](https://github.com/meistro57/PlanFlow/pull/23))
 
 - Introduce a versioned `planflow.member-model` (`0.6.0`) in `member.js` that separates drawing callout occurrences, individual physical member candidates, unresolved quantity groups and derived aggregates. Identified members receive durable document-local IDs and keep source evidence, location/geometry when known, orientation, measured or estimated length, section size, quantity and review state.
 - Split identical columns at different drawing locations into independent candidates with their own lower/upper bearing levels, deductions, section sizes, quantities and verification states. The steel list, graphical column schedule, weight totals and schedule/takeoff exports derive from individual members and unresolved groups with no double counting.
