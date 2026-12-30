@@ -5,7 +5,7 @@
 <h1 align="center">PlanFlow</h1>
 <p align="center"><strong>From drawings to decisions, without losing sight of the plan.</strong></p>
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version 0.5.1" src="https://img.shields.io/badge/version-0.5.1-0C769D?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.5.2" src="https://img.shields.io/badge/version-0.5.2-0C769D?style=flat-square"></a>
   <img alt="Browser-based" src="https://img.shields.io/badge/platform-browser-334155?style=flat-square">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-E7AA45?style=flat-square"></a>
   <a href="https://github.com/meistro57/FlowCore"><img alt="Flow family" src="https://img.shields.io/badge/ecosystem-FlowCore-0C769D?style=flat-square"></a>
@@ -51,6 +51,7 @@ It is part of the [Flow product family](https://github.com/meistro57/FlowCore), 
 - **Markup checks:** compare drawing callouts with imported Bluebeam markup summaries.
 - **PDF output:** generate review clouds, highlights, bookmarks, page labels and resolved links; preserve unselected annotation categories.
 - **Shop-drawing workflow:** order drawings, extract parts lists, aggregate material, and combine reviewed drawings.
+- **Safe spreadsheet exports:** CSV and clipboard exports neutralize formula-like drawing text while preserving validated numbers and signed elevations.
 
 ## Quick start
 
@@ -77,7 +78,7 @@ The pages currently request Google Fonts, so the interface may make an external 
 ## Review before use
 
 > [!IMPORTANT]
-> PlanFlow v0.5.1 is a development-stage review aid, **not an authoritative takeoff, engineering check or fabrication release system**. Extracted quantities and dimensions are drafts until reviewed against the issued drawings.
+> PlanFlow v0.5.2 is a development-stage review aid, **not an authoritative takeoff, engineering check or fabrication release system**. Extracted quantities and dimensions are drafts until reviewed against the issued drawings.
 
 - A section callout alone does not establish exact piece count, column height or cut length.
 - Detail-only callouts begin at zero pieces until a reviewer confirms the count.
@@ -94,15 +95,26 @@ The pages currently request Google Fonts, so the interface may make an external 
 | `cloud.js` | PDF annotation, navigation and markup output |
 | `combine.html` | Shop drawing combination and estimating interface |
 | `shop.js` | Shop drawing and parts-table extraction |
-| `tests/regression.cjs` | Regression checks using synthetic PDF fixtures |
+| `export.js` | Shared CSV and clipboard serialization with spreadsheet formula protection |
+| `tests/regression.cjs` | Structural-plan regression checks using synthetic PDF fixtures |
+| `tests/shop.cjs` | Dedicated synthetic shop-drawing regression suite |
+| `tests/export.cjs` | Export security and deterministic golden-output checks |
+| `tests/golden/` | Golden fixtures for representative takeoffs, shop drawings and exports |
+| `tests/browser.cjs` | Headless Chromium browser smoke tests for both workspaces |
 
-Run the regression suite using Node.js 18 or later:
+Run the Node test suites using Node.js 18 or later:
 
 ```bash
-node --test tests/regression.cjs
+node --test tests/regression.cjs tests/shop.cjs tests/export.cjs
 ```
 
-The initial package includes tests for PDF extraction, quantity defaults, parsing and annotation replacement. Interactive browser testing and validation against production drawing sets are still needed. See the [changelog](CHANGELOG.md) for current limitations.
+Browser smoke tests use headless Chromium through Playwright when `playwright-core` and a Chromium binary are available; otherwise they report as skipped without failing the Node suites:
+
+```bash
+node --test tests/browser.cjs
+```
+
+GitHub Actions runs the same suites with Node 20 and a pinned Playwright Chromium install. The tests cover PDF extraction, quantity and level review, shop-drawing integrity, export security, golden outputs and real browser workflows. Interactive validation against production drawing sets is still needed. See the [changelog](CHANGELOG.md) for current limitations.
 
 ## The Flow family
 

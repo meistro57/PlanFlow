@@ -1,0 +1,3 @@
+"Mark","Size","Sheet","Qty","Components","Lower","Upper","Span (ft)","Weight (lb)","Status"
+"C1","HSS6X6X1/4","'=S1.0","2","2","-4'-0""","+9'-10""","13.8333","314.2","Check: =SUM(1)"
+"'=C2","W12X26","S2.0","1","1","101'-6""","110'-0""","8.5","0","'=HYPERLINK(""x"")"

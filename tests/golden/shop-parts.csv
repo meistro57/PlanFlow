@@ -1,0 +1,4 @@
+"Drawing","Assembly","Rev","Page","Row","Part","Qty","Qty assumed","Description","Length","Length (ft)","Grade","Each (lb)","Total (lb)","Part weight text","Total weight text","Flags","Finish","File"
+"'=B1","'@B1","A","1","1","'=P1","2","yes","'=HYPERLINK(""x"",""y"") ""q"", café
+plate","-6""","-0.5","'@A992","10.2","20.4","'=10","'@20","missing-weight, check, ""q""","'=finish","shop.pdf"
+"B2","B2","B","2","0","'-P2","1","","PL 1/2"" X 6"" X 12""","12""","1","A36","5","5","5","5","","","shop.pdf"

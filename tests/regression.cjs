@@ -527,4 +527,15 @@ test('missing targets outside the set prefix are still queued',async()=>{
  ]);
  for(const k of ['Z9.9','Q7.7']){const l=result.steel.nav.links.find(x=>x.k===k);assert.ok(l,k);assert.equal(l.bad,'sheet');assert.equal(l.to,0)}
 });
-require('./shop.cjs');
+test('representative takeoff output matches the deterministic golden fixture',async()=>{
+ const bytes=await fixture();const doc=await pdfjs.getDocument({data:bytes,isEvalSupported:false,verbosity:0}).promise;
+ const page=await doc.getPage(1),r=await S.readPage(page,pdfjs.OPS),result=S.build([{...r,n:1,name:r.no}]);
+ const summary={sheet:{no:r.no,plan:r.plan,scale:r.main&&r.main.ft,sheet:r.main&&r.main.txt},
+  sheets:result.steel.sheets.map(s=>({s:s.s,label:s.label,printed:s.printed,page:s.page,plan:s.plan,audit:s.audit,rep:s.rep,scale:s.scale})),
+  rows:result.steel.rows.map(x=>({s:x.s,page:x.page,size:x.size,kind:x.kind,f:x.f,q:x.q,ref:x.ref||0,unk:x.unk||0,mark:x.mark||null,at:x.at.map(a=>({x:a.x,y:a.y,t:a.t||'',q:a.q??null,qt:a.qt??null,qf:a.qf??null,qp:a.qp??null}))})),
+  audit:result.steel.audit,
+  levels:result.levels.filter(l=>l.type).map(l=>({type:l.type,label:l.label,ft:l.ft,txt:l.txt,datum:l.datum,sheet:l.sheet,page:l.page})),
+  links:result.steel.nav.links.map(l=>({page:l.page,s:l.s,n:l.n,k:l.k,bad:l.bad,to:l.to,toS:l.toS}))};
+ assert.deepEqual(summary,JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'golden','takeoff-summary.json'),'utf8')));
+ await doc.destroy();
+});

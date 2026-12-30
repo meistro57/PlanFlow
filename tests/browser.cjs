@@ -8,7 +8,9 @@ const root=path.resolve(__dirname,'..');
 let chromium=null,exe=null;
 for(const p of ['/home/mark/.nvm/versions/node/v26.9.0/lib/node_modules/openclaw/node_modules/playwright-core','playwright-core']){try{chromium=require(p).chromium;break}catch{}}
 for(const p of [process.env.CHROME_PATH,'/home/mark/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome','/home/mark/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome','/home/mark/.cache/ms-playwright/chromium-1208/chrome-linux64/chrome'])if(p&&fs.existsSync(p)){exe=p;break}
+if(!exe&&chromium){try{const p=chromium.executablePath();if(p&&fs.existsSync(p))exe=p}catch{}}
 const enabled=!!(chromium&&exe);
+const skipReason=enabled?false:'headless Chromium or playwright-core unavailable';
 let server=null,browser=null,base='';
 const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.md':'text/markdown','.pdf':'application/pdf'};
 before(async()=>{
@@ -35,7 +37,7 @@ async function download(page,sel){const[dl]=await Promise.all([page.waitForEvent
 function csv(text){const rows=[];let row=[],f='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\r'){}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);rows.push(row)}return rows}
 const figs=page=>page.locator('#figs').innerText();
 const gotoView=async(page,hash)=>{await page.click(`a[href="#${hash}"]`);await page.waitForFunction(h=>!document.querySelector('#v-'+h).hidden,hash)};
-test('browser: explicit quantity queue, edits, recalculation and exports stay in sync',{skip:!enabled},async()=>{
+test('browser: explicit quantity queue, edits, recalculation and exports stay in sync',{skip:skipReason},async()=>{
  const bytes=await makePdf((p,put)=>{put('(4) W16X26',260,370,14);line(p)});
  const {ctx,page,errs}=await openPdf(bytes);
  await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('2,080 lb'));
@@ -79,7 +81,7 @@ test('browser: explicit quantity queue, edits, recalculation and exports stay in
  assert.ok(+row[h.indexOf('X')]>0&&+row[h.indexOf('Y')]>0);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: TYP note is queued and stays at one piece',{skip:!enabled},async()=>{
+test('browser: TYP note is queued and stays at one piece',{skip:skipReason},async()=>{
  const bytes=await makePdf((p,put)=>{put('W16X26 (TYP)',260,370,14);line(p)});
  const {ctx,page,errs}=await openPdf(bytes);
  await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('520 lb'));
@@ -94,7 +96,7 @@ test('browser: TYP note is queued and stays at one piece',{skip:!enabled},async(
  assert.match(await figs(page),/520 lb/);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: distinct identical-length explicit callouts sum independently',{skip:!enabled},async()=>{
+test('browser: distinct identical-length explicit callouts sum independently',{skip:skipReason},async()=>{
  const bytes=await makePdf((p,put)=>{put('(4) W16X26',260,370,14);put('(4) W16X26',260,320,14);line(p,200,350);line(p,200,300)});
  const {ctx,page,errs}=await openPdf(bytes);
  await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('4,160 lb'));
@@ -106,7 +108,7 @@ test('browser: distinct identical-length explicit callouts sum independently',{s
  assert.match(ck,/W16X26: explicit quantities 4 \+ 4 = 8/);assert.match(ck,/Confirm they apply to each member line/);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: repeated callouts without geometry stay ambiguous',{skip:!enabled},async()=>{
+test('browser: repeated callouts without geometry stay ambiguous',{skip:skipReason},async()=>{
  const bytes=await makePdf((p,put)=>{put('(4) W16X26',260,420,14);put('(4) W16X26',260,360,14)});
  const {ctx,page,errs}=await openPdf(bytes);
  await page.waitForFunction(()=>document.querySelector('#rows').textContent.includes('W16X26'));
@@ -117,7 +119,7 @@ test('browser: repeated callouts without geometry stay ambiguous',{skip:!enabled
  assert.match(ck,/W16X26: repeated explicit quantity 4 × 4/);assert.match(ck,/confirm the count of 2/);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: unsupported sections keep rows and the source-linked audit stays exported',{skip:!enabled},async()=>{
+test('browser: unsupported sections keep rows and the source-linked audit stays exported',{skip:skipReason},async()=>{
  const bytes=await makePdf((p,put)=>{
   put('L4X4X1/4',260,570,14);line(p,200,550);
   put('2L4X4X1/4',260,470,14);line(p,200,450);
@@ -164,7 +166,7 @@ test('browser: unsupported sections keep rows and the source-linked audit stays 
  const rp=rows.find(r=>r[h.indexOf('Size')]==='PIPE 6 STD');assert.ok(rp);assert.ok(+rp[h.indexOf('Lb/ft')]>0);assert.ok(+rp[h.indexOf('Weight (lb)')]>0);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: legacy row edit keys migrate to stable page identity',{skip:!enabled},async()=>{
+test('browser: legacy row edit keys migrate to stable page identity',{skip:skipReason},async()=>{
  const bytes=await makePdf((p,put)=>{put('(4) W16X26',260,370,14);line(p)});
  const {ctx,page,errs}=await openPdf(bytes);
  await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('2,080 lb'));
@@ -182,7 +184,7 @@ test('browser: legacy row edit keys migrate to stable page identity',{skip:!enab
  assert.match(await figs(page),/2,600 lb/);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: unrecognized-only sheet opens verification and audit status updates',{skip:!enabled},async()=>{
+test('browser: unrecognized-only sheet opens verification and audit status updates',{skip:skipReason},async()=>{
  const bytes=await makePdf((p,put)=>{put('M6X4.4',200,400,14)});
  const {ctx,page,errs}=await openPdf(bytes);
  await page.waitForFunction(()=>document.querySelector('#nv').textContent.includes('(1)'));
@@ -201,7 +203,7 @@ test('browser: unrecognized-only sheet opens verification and audit status updat
  const r=rows.find(x=>x[h.indexOf('Reason')]==='unrecognized');assert.ok(r);assert.equal(r[h.indexOf('Review status')],'verified');
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: editing a verified quantity reopens verification',{skip:!enabled},async()=>{
+test('browser: editing a verified quantity reopens verification',{skip:skipReason},async()=>{
  const bytes=await makePdf((p,put)=>{put('(4) W16X26',260,370,14);line(p)});
  const {ctx,page,errs}=await openPdf(bytes);
  await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('2,080 lb'));
@@ -230,7 +232,7 @@ test('browser: editing a verified quantity reopens verification',{skip:!enabled}
  assert.match(await page.locator('#cks').innerText(),/W16X26: explicit quantity/);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: duplicate sheet import is ambiguous, rename resolves and preserves edits',{skip:!enabled},async()=>{
+test('browser: duplicate sheet import is ambiguous, rename resolves and preserves edits',{skip:skipReason},async()=>{
  const bytes=await makePages([
   (p,put)=>{put('S1.0',850,45,24);put('1A/S2.0',300,400,16);},
   (p,put)=>{put('S2.0',850,45,24);p.drawEllipse({x:300,y:520,xScale:16,yScale:16,borderWidth:1});put('1A',290,512,16);put('Detail A',340,512,14);put('1/4" = 1\'-0"',300,470,12);},
@@ -277,7 +279,7 @@ test('browser: duplicate sheet import is ambiguous, rename resolves and preserve
  assert.equal(await page.locator('#rows input[data-f="q"]').first().inputValue(),'3');
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: detail-only sheet with recognized and unrecognized steel adds no takeoff quantity',{skip:!enabled},async()=>{
+test('browser: detail-only sheet with recognized and unrecognized steel adds no takeoff quantity',{skip:skipReason},async()=>{
  const bytes=await makePages([(p,put)=>{put('S3.1',850,45,24);put('DETAIL A',100,720,22);put(`SCALE: 1/4" = 1'-0"`,100,100,12);put('(4) W16X26',260,370,14);put('M6X4.4',700,400,14);line(p)}]);
  const {ctx,page,errs}=await openPdf(bytes);
  await page.waitForFunction(()=>/\([1-9]/.test(document.querySelector('#nv').textContent));
@@ -293,7 +295,7 @@ test('browser: detail-only sheet with recognized and unrecognized steel adds no 
  const au=await page.locator('#audList').innerText();assert.match(au,/finding: unrecognized/);assert.match(au,/M6X4\.4/);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: ignoring and restoring an occurrence keeps quantity verification open',{skip:!enabled},async()=>{
+test('browser: ignoring and restoring an occurrence keeps quantity verification open',{skip:skipReason},async()=>{
  const bytes=await makePdf((p,put)=>{put('L4X4X1/4',260,370,14);put('L4X4X1/4',260,320,14);line(p,200,350);line(p,200,300)});
  const {ctx,page,errs}=await openPdf(bytes);
  await page.waitForFunction(()=>document.querySelector('#rows').textContent.includes('L4X4X1/4'));
@@ -342,7 +344,7 @@ async function openShop(bytes){
 }
 async function downloadBytes(page,sel){const[dl]=await Promise.all([page.waitForEvent('download'),page.click(sel)]);const st=await dl.createReadStream(),chunks=[];for await(const c of st)chunks.push(Buffer.from(c));return{name:dl.suggestedFilename(),bytes:Buffer.concat(chunks)}}
 async function stampCount(bytes){const d=await pdfLib.PDFDocument.load(bytes);let n=0;for(const p of d.getPages()){const a=p.node.Annots();if(!a)continue;for(let i=0;i<a.size();i++){const q=a.lookup(i);if(q&&q.lookup(pdfLib.PDFName.of('Subtype'))?.asString?.()==='/Stamp')n++}}return n}
-test('browser: shop review flags incomplete rows and zero-weight estimates stay finite',{skip:!enabled},async()=>{
+test('browser: shop review flags incomplete rows and zero-weight estimates stay finite',{skip:skipReason},async()=>{
  const bytes=await shopBytes();
  const {ctx,page,errs}=await openShop(bytes);
  assert.match(await figs(page),/0 lb known/);
@@ -372,7 +374,7 @@ test('browser: shop review flags incomplete rows and zero-weight estimates stay 
  assert.match(miss[iFlags],/missing-weight/);assert.equal(miss[iWtText],'');
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: shop combine and separate PDFs work and stamps require explicit selection after reload',{skip:!enabled},async()=>{
+test('browser: shop combine and separate PDFs work and stamps require explicit selection after reload',{skip:skipReason},async()=>{
  const bytes=await shopBytes();
  const ctx=await browser.newContext({acceptDownloads:true});const page=await ctx.newPage(),errs=[];
  page.on('pageerror',e=>errs.push(e.message));
@@ -394,7 +396,7 @@ test('browser: shop combine and separate PDFs work and stamps require explicit s
  assert.equal(z.name,'Combined drawings.zip');assert.equal(z.bytes.slice(0,4).toString('hex'),'504b0304');
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: shop ordinary valid estimate uses confirmed weight and entered rates',{skip:!enabled},async()=>{
+test('browser: shop ordinary valid estimate uses confirmed weight and entered rates',{skip:skipReason},async()=>{
  const bytes=await shopBytes({rows:[
   {mark:'B1',qty:1,desc:'BEAM ASSEMBLY'},
   {mark:'B1-1',qty:1,desc:'W16X26',len:'10\'-0"',grade:'A992',wt:'260',tot:'260'},
@@ -412,7 +414,7 @@ test('browser: shop ordinary valid estimate uses confirmed weight and entered ra
  assert.match(cost,/\$1\.77 per lb/);assert.doesNotMatch(cost,/unavailable|Infinity|NaN|∞/);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: shop flags negative inch member lengths',{skip:!enabled},async()=>{
+test('browser: shop flags negative inch member lengths',{skip:skipReason},async()=>{
  const bytes=await shopBytes({rows:[
   {mark:'B1',qty:1,desc:'BEAM ASSEMBLY'},
   {mark:'N1',qty:1,desc:'W16X26',len:'-6"',grade:'A992',wt:'10',tot:'10'},
@@ -423,7 +425,7 @@ test('browser: shop flags negative inch member lengths',{skip:!enabled},async()=
  assert.match(parts,/N1/);assert.match(parts,/-6"/);assert.match(parts,/invalid-length/);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: shop rejects zero, conflicting and assumed-quantity weights as complete estimates',{skip:!enabled},async()=>{
+test('browser: shop rejects zero, conflicting and assumed-quantity weights as complete estimates',{skip:skipReason},async()=>{
  const bytes=await shopBytes({rows:[
   {mark:'B1',qty:1,desc:'BEAM ASSEMBLY'},
   {mark:'Z1',qty:1,desc:'W16X26',len:"10'-0\"",grade:'A992',wt:'0',tot:'0'},
@@ -442,7 +444,7 @@ test('browser: shop rejects zero, conflicting and assumed-quantity weights as co
  assert.doesNotMatch(cost,/per lb\./);assert.doesNotMatch(cost,/Infinity|NaN|∞/);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: shop adding drawings requires renewed explicit stamp selection',{skip:!enabled},async()=>{
+test('browser: shop adding drawings requires renewed explicit stamp selection',{skip:skipReason},async()=>{
  const one=await shopBytes();
  const two=await shopBytes({rows:[
   {mark:'B2',qty:1,desc:'COLUMN ASSEMBLY'},
@@ -459,5 +461,39 @@ test('browser: shop adding drawings requires renewed explicit stamp selection',{
  await page.selectOption('#o-st','fab');
  dl=await downloadBytes(page,'#make');
  assert.equal(await stampCount(dl.bytes),2,'renewed explicit selection stamps all active drawings');
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: takeoff CSV and clipboard neutralize formulas and preserve safe values',{skip:skipReason},async()=>{
+ const xml=`<?xml version="1.0"?><MarkupSummary Document="fixture.xml"><Markup><Page_Label>S1.0</Page_Label><Subject>=HYPERLINK("http://evil","click")</Subject><Comments>20</Comments><Label>W16X26</Label><Date>@SUM(A1) café</Date><Author>Estimator</Author><Count>1</Count><Unit>ft</Unit><Length>20</Length></Markup></MarkupSummary>`;
+ const ctx=await browser.newContext({acceptDownloads:true});const page=await ctx.newPage(),errs=[];
+ page.on('pageerror',e=>errs.push(e.message));
+ await page.goto(base+'/');
+ await page.setInputFiles('#pick',{name:'fixture.xml',mimeType:'text/xml',buffer:Buffer.from(xml)});
+ await page.waitForFunction(()=>document.querySelector('#file').textContent.includes('fixture.xml')&&!document.querySelector('#figs').hidden,null,{timeout:20000});
+ assert.equal(await page.evaluate(()=>Object.prototype.hasOwnProperty.call(window,'b')),false,'listNums must not leak a global b');
+ const dl=await download(page,'#csv'),rows=csv(dl.text),h=rows[0];
+ const iSub=h.indexOf('Subject'),iDate=h.indexOf('Date'),iSize=h.indexOf('Size');
+ const row=rows.find(r=>r[iSize]==='W16X26');assert.ok(row);
+ assert.equal(row[iSub],"'=HYPERLINK(\"http://evil\",\"click\")");
+ assert.match(row[iDate],/^'@SUM\(A1\)/);
+ await page.evaluate(()=>{window.__copied='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copied=t}}})});
+ await page.click('#copy');
+ await page.waitForFunction(()=>window.__copied.includes('W16X26'));
+ const copied=await page.evaluate(()=>window.__copied);
+ assert.match(copied,/'=HYPERLINK\(""http:\/\/evil"",""click""\)/);
+ assert.match(copied,/'@SUM\(A1\) café/);
+ assert.ok(copied.split('\n')[0].split('\t').includes('Subject'));
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: column schedule CSV exports',{skip:skipReason},async()=>{
+ const bytes=await makePdf((p,put)=>{put('HSS6X6X1/4 COLUMN',200,500,14)});
+ const {ctx,page,errs}=await openPdf(bytes);
+ await page.waitForFunction(()=>document.querySelector('#rows').textContent.includes('HSS6X6X1/4'));
+ await gotoView(page,'schedule');
+ const dl=await download(page,'#scExp'),rows=csv(dl.text),h=rows[0];
+ assert.equal(dl.name,'planflow-column-schedule.csv');
+ assert.deepEqual(h,['Mark','Size','Sheet','Qty','Components','Lower','Upper','Span (ft)','Weight (lb)','Status']);
+ const row=rows.find(r=>r[h.indexOf('Size')]==='HSS6X6X1/4');assert.ok(row);
+ assert.equal(row[h.indexOf('Sheet')],'S1.0');assert.equal(row[h.indexOf('Qty')],'1');
  assert.deepEqual(errs,[]);await ctx.close();
 });
