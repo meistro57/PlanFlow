@@ -349,3 +349,83 @@ test('file fingerprint follows contents',()=>{
  const a=new Uint8Array(5000).fill(7),b=a.slice();assert.equal(S.fingerprint(a),S.fingerprint(b));
  b[2500]=8;assert.notEqual(S.fingerprint(a),S.fingerprint(b));assert.notEqual(S.fingerprint(a),S.fingerprint(a.slice(1)));
 });
+const fs=require('node:fs');
+const WTS=JSON.parse(/<script type="application\/json" id="wts">([\s\S]*?)<\/script>/.exec(fs.readFileSync(require.resolve('../index.html'),'utf8'))[1]);
+test('explicit leading and trailing quantities keep source text and provenance',()=>{
+ for(const [t,size,q,qt,qf,qp] of [['(4) W16X26','W16X26',4,'(4)','lead-paren','leading'],['2-W12X26','W12X26',2,'2-','lead-dash','leading'],['W12X26 (2)','W12X26',2,'(2)','trail-paren','trailing']]){
+  const z=S.sizes(t)[0];assert.equal(z.size,size);assert.equal(z.q,q);assert.equal(z.qt,qt);assert.equal(z.qf,qf);assert.equal(z.qp,qp);
+ }
+ for(const t of ['W12X26 (TYP)','(2 1/2) W12X26','W12X26 2"','3/W12X26','HSS6X6X1/4','2L4X4X1/4','PIPE 6 STD']){const z=S.sizes(t)[0];assert.equal(z?.q,undefined,t)}
+ const typ=S.sizes('W16X26 (TYP)')[0];assert.equal(typ.typ,1);
+});
+test('angles, tees, pipe and legacy tube designations are recognized',()=>{
+ for(const [t,size,kind] of [['L4X4X1/4','L4X4X1/4','beam'],['2L4X4X1/4','2L4X4X1/4','beam'],['WT8X20','WT8X20','beam'],['MT6X6','MT6X6','beam'],['ST12X50','ST12X50','beam'],['PIPE 6 STD','PIPE 6 STD','beam'],['PIPE 3-1/2 XS','PIPE 3-1/2 XS','beam'],['TS6X6X1/4','TS6X6X1/4','beam'],['HSS6.625X.280','HSS6.625X.280','beam'],['C10X20','C10X20','beam'],['HP10X42','HP10X42','beam'],['S12X50','S12X50','beam'],['W14X22','W14X22','beam']]){
+  const z=S.sizes(t)[0];assert.ok(z,t);assert.equal(z.size,size,t);assert.equal(z.kind,kind,t);
+ }
+ const d=S.sizes('2L4X4X1/4')[0];assert.equal(d.parts,2);assert.equal(d.comp,'L4X4X1/4');
+});
+test('section key normalization matches the shape table without inventing weights',()=>{
+ assert.equal(S.sectionKey('HSS6.625X.280'),'HSS6.625X0.280');
+ assert.equal(S.sectionKey('HSS 6 X 6 X 1/4'),'HSS6X6X1/4');
+ assert.equal(S.sectionKey('TS6X6X1/4'),'HSS6X6X1/4');
+ assert.equal(S.sectionKey('PIPE 6 STD'),'PIPE 6 STD');
+ assert.ok(WTS['HSS6.625X0.280']>0);assert.equal(WTS[S.sectionKey('HSS6.625X.280')],WTS['HSS6.625X0.280']);
+ assert.ok(WTS[S.sectionKey('PIPE 6 STD')]>0);assert.ok(WTS[S.sectionKey('TS6X6X1/4')]>0);
+ assert.equal(WTS[S.sectionKey('L4X4X1/4')],undefined);assert.equal(WTS[S.sectionKey('WT8X20')],undefined);
+});
+test('quantity reconciliation does not multiply repeated callouts and keeps TYP draft',()=>{
+ assert.equal(S.pieces({at:[{q:4}]},()=>undefined),4);
+ const amb={at:[{q:4},{q:4}]},aq=S.qflags(amb,()=>undefined);
+ assert.equal(aq.q,2);assert.equal(aq.amb,true);assert.equal(aq.mult,false);assert.deepEqual(aq.parsed,[4,4]);
+ const one=S.qflags({at:[{q:4}]},()=>undefined);assert.equal(one.q,4);assert.equal(one.mult,true);
+ const ig=S.qflags({at:[{q:4},{q:4}]},i=>i===0?{st:'ignored'}:undefined);assert.equal(ig.q,4);assert.equal(ig.amb,false);assert.equal(ig.mult,true);
+ const typ=S.qflags({at:[{typ:1}]},()=>undefined);assert.equal(typ.q,1);assert.equal(typ.typ,true);
+ const built=S.qflags({parts:2,at:[{q:3,parts:2}]},()=>undefined);assert.equal(built.q,3);assert.equal(built.comp,6);
+});
+const beamLine=(p,x=200,y=350,L=360)=>{const g=12,s=(L-3*g)/4;for(let i=0;i<4;i++)p.drawLine({start:{x:x+i*(s+g),y},end:{x:x+i*(s+g)+s,y},thickness:2,color:pdfLib.rgb(0,0,0)})};
+async function beamDoc(draw){const d=await pdfLib.PDFDocument.create();const font=await d.embedFont(pdfLib.StandardFonts.Helvetica);
+ const p=d.addPage([1000,800]);const put=(t,x,y,s=12)=>p.drawText(t,{x,y,size:s,font});
+ put('S1.0',850,45,24);put('FRAMING PLAN',100,720,22);put('SCALE: 1/4" = 1\'-0"',100,100,12);draw(p,put);
+ const bytes=await d.save(),doc=await pdfjs.getDocument({data:bytes,isEvalSupported:false,verbosity:0}).promise;
+ const page=await doc.getPage(1),r=await S.readPage(page,pdfjs.OPS);await doc.destroy();
+ return S.build([{...r,n:1,name:'S1.0'}],{weight:k=>WTS[S.sectionKey(k)]})}
+test('(4) W16X26 beside a 20 ft line yields four pieces and 2,080 lb',async()=>{
+ const r=await beamDoc((p,put)=>{put('(4) W16X26',260,370,14);beamLine(p)});
+ const row=r.steel.rows.find(x=>x.size==='W16X26'&&x.kind==='beam');
+ assert.ok(row);assert.equal(row.f,20);const qf=S.qflags(row,()=>undefined);
+ assert.equal(qf.q,4);assert.equal(qf.mult,true);assert.equal(WTS['W16X26']*row.f*qf.q,2080);
+ const oc=row.at[0];assert.equal(oc.q,4);assert.equal(oc.qt,'(4)');assert.equal(oc.qf,'lead-paren');assert.equal(oc.qp,'leading');assert.equal(oc.t,'(4) W16X26');assert.ok(oc.x>0&&oc.y>0);
+ assert.ok(r.steel.audit.some(a=>a.reason==='multiplied-callout'&&a.size==='W16X26'&&a.s==='S1.0'&&a.x===oc.x&&a.y===oc.y));
+});
+test('leading dash and trailing parenthesized quantities drive measurable rows',async()=>{
+ const r=await beamDoc((p,put)=>{put('2-W12X26',260,370,14);put('W16X26 (2)',660,370,14);beamLine(p,200,350);beamLine(p,600,350)});
+ for(const [size,qt,qf] of [['W12X26','2-','lead-dash'],['W16X26','(2)','trail-paren']]){
+  const row=r.steel.rows.find(x=>x.size===size&&x.kind==='beam');assert.ok(row,size);assert.equal(row.f,20,size);
+  const qf0=S.qflags(row,()=>undefined);assert.equal(qf0.q,2,size);assert.equal(qf0.mult,true,size);
+  assert.equal(row.at[0].qt,qt);assert.equal(row.at[0].qf,qf);
+ }
+});
+test('TYP note is not a quantity and stays queued for review',async()=>{
+ const r=await beamDoc((p,put)=>{put('W16X26 (TYP)',260,370,14);beamLine(p)});
+ const row=r.steel.rows.find(x=>x.size==='W16X26');assert.ok(row);const qf=S.qflags(row,()=>undefined);
+ assert.equal(qf.q,1);assert.equal(qf.typ,true);assert.equal(row.at[0].q,undefined);
+ assert.ok(r.steel.audit.some(a=>a.reason==='typ-note'));
+});
+test('repeated explicit callouts are ambiguous and not multiplied',async()=>{
+ const r=await beamDoc((p,put)=>{put('(4) W16X26',260,370,14);put('(4) W16X26',260,320,14);beamLine(p,200,350);beamLine(p,200,300)});
+ const row=r.steel.rows.find(x=>x.size==='W16X26');assert.ok(row);assert.equal(row.at.length,2);
+ const qf=S.qflags(row,()=>undefined);assert.equal(qf.amb,true);assert.equal(qf.q,2);assert.equal(qf.comp,2);
+ assert.ok(r.steel.audit.some(a=>a.reason==='ambiguous-quantity'));
+});
+test('unsupported sections keep rows and missing weights are audited',async()=>{
+ const r=await beamDoc((p,put)=>{put('L4X4X1/4',200,600,14);put('WT8X20',200,520,14);put('2L4X4X1/4',200,440,14);put('PIPE 6 STD',200,360,14);put('TS6X6X1/4',200,280,14);put('HSS6.625X.280',200,200,14)});
+ const by=z=>r.steel.rows.find(x=>x.size===z);
+ for(const z of ['L4X4X1/4','WT8X20','2L4X4X1/4','PIPE 6 STD','TS6X6X1/4','HSS6.625X.280'])assert.ok(by(z),z);
+ const two=by('2L4X4X1/4');assert.equal(two.parts,2);assert.equal(two.comp,'L4X4X1/4');
+ for(const z of ['L4X4X1/4','WT8X20','2L4X4X1/4'])assert.ok(r.steel.audit.some(a=>a.reason==='missing-weight'&&a.size===z),z);
+ for(const z of ['PIPE 6 STD','TS6X6X1/4','HSS6.625X.280'])assert.ok(!r.steel.audit.some(a=>a.reason==='missing-weight'&&a.size===z),z);
+});
+test('suspected unparsed steel text carries source locations in the audit',async()=>{
+ const r=await beamDoc((p,put)=>{put('M6X4.4',200,600,14);put('HSS6X6X',200,500,14)});
+ for(const [reason,text] of [['unrecognized','M6X4.4'],['partial','HSS6X6X']]){const a=r.steel.audit.find(x=>x.reason===reason&&x.text===text);assert.ok(a,reason);assert.equal(a.s,'S1.0');assert.ok(a.x>0&&a.y>0);assert.ok(a.page===1)}
+});

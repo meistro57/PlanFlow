@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.5.2 — unreleased corrective missions
+
+### Mission 01 — quantity loss and section recognition
+
+- Read explicit leading and trailing callout quantities, including `(4) W16X26`, `2-W12X26` and `W12X26 (2)`, and keep the original callout text, source location, parsed count and provenance. Dimensions, fractional thicknesses, section designators, detail references and `(TYP)` are not treated as quantities.
+- Reconcile explicit quantities against repeated callouts and measured geometry. Four W16X26 pieces at 20 ft each now yield 2,080 lb instead of 520 lb. Repeated explicit callouts and TYP notes are queued for review and are not multiplied automatically; edited and ignored occurrences stay synchronized across the steel list, callout check, verification queue, schedule and CSV exports.
+- Recognize L angles, 2L double angles, WT/MT/ST tees, PIPE sizes and legacy TS tube designations alongside existing W, channel, HP, S and HSS behavior. Built-up 2L rows show assembly and component counts separately.
+- Normalize dropped leading zeros in HSS catalog keys such as `HSS6.625X.280` so they match the shape table, without inventing weights for sections that are not listed.
+- Add a source-linked recognition audit for suspected unparsed or partially parsed steel callouts and missing weights, shown in Callout check, queued for review and exported as CSV. Unknown callouts and missing weights are no longer silently treated as zero or confirmed.
+
 ## v0.5.1 — takeoff accuracy fixes
 
 - Open PDFs that carry visible annotations again, including Bluebeam-style markups, AutoCAD SHX text and PlanFlow's own marked-up output. These failed with "Assignment to constant variable" since v0.2.0.

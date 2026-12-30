@@ -2,19 +2,79 @@
 (function(G){
 const SHEET=/^[A-Z]{1,3}[ \-.]?\d{1,3}(?:[.\-]\d{1,3})?[A-Z]?$/i;
 const clean=s=>(s||'').replace(/[\r\n\s]+/g,' ').trim();
-const SEC=/\b(?:W|MC|C|HP|S)\d{1,2}X\d{1,3}(?:\.\d+)?\b|\bHSS ?\d[\d.\-\/]*X[\d.\-\/]+(?:X[\d.\-\/]+)?/g;
+const norm=t=>clean(String(t??'')).toUpperCase().replace(/[“”″]/g,'"').replace(/[‘’′]/g,"'").replace(/[×]/g,'X').replace(/[–—]/g,'-').replace(/(\d)\s*X\s*(?=\d)/g,'$1X').replace(/\b(HSS|TS|MC|HP|WT|MT|ST|W|C|S|L)\s+(?=\d)/g,'$1').replace(/\b2L\s+(?=\d)/g,'2L').replace(/\bPIPE\s+/g,'PIPE ');
+const REFS=[
+ [/\b(?:MC|WT|MT|ST|HP|W|C|S)\d{1,3}X\d{1,4}(?:\.\d+)?\b/g,'shape'],
+ [/\b(?:HSS|TS)\s?\d[\d.\-\/]*X[\d.\-\/]+(?:X[\d.\-\/]+)?/g,'tube'],
+ [/\b(?:2)?L\s?\d{1,2}(?:-\d+\/\d+|\/\d+)?(?:\.\d+)?X\d{1,2}(?:-\d+\/\d+|\/\d+)?(?:\.\d+)?X[\d.\-\/]+/g,'angle'],
+ [/\bPIPE\s?\d+(?:-\d+\/\d+|\/\d+)?(?:\s?(?:STD|XS|XXS))?\b/g,'pipe']
+];
+function pipeSize(m){
+ const p=/^PIPE\s*(\d+(?:-\d+\/\d+|\/\d+)?)(?:\s*(STD|XS|XXS))?$/.exec(m.replace(/\s+/g,' ').trim());
+ return p?'PIPE '+p[1]+(p[2]?' '+p[2]:''):m.replace(/^PIPE\s*/,'PIPE ');
+}
+function qtyIn(u,r,used){
+ const before=u.slice(0,r.start),post=u.slice(r.end);
+ const take=(s,e,qt,qf,qp)=>{
+  if(!(s>=0&&e>s)||used.some(([a,b])=>s<b&&e>a))return null;
+  const q=+(String(qt).match(/\d+/)||[''])[0];if(!Number.isSafeInteger(q)||q<1||q>999)return null;
+  used.push([s,e]);return{q,qt,qf,qp};
+ };
+ const b=before.replace(/\s+$/,'');let m;
+ if((m=/\(\s*(\d{1,3})\s*\)$/.exec(b))&&(b.length-m[0].length===0||!/[A-Z0-9]/.test(b[b.length-m[0].length-1]))){const q=take(b.length-m[0].length,b.length,m[0],'lead-paren','leading');if(q)return q}
+ if((m=/(\d{1,3})\s*-$/.exec(b))&&(b.length-m[0].length===0||!/[A-Z0-9]/.test(b[b.length-m[0].length-1]))){const q=take(b.length-m[0].length,b.length,m[0].replace(/\s/g,''),'lead-dash','leading');if(q)return q}
+ const p=post.replace(/^\s+/,''),off=post.length-p.length;
+ if((m=/^\(\s*(\d{1,3})\s*\)(?!["'\/])/.exec(p))){const q=take(r.end+off,r.end+off+m[0].length,m[0],'trail-paren','trailing');if(q)return q}
+ return null;
+}
 function sizes(t){
- const u=t.toUpperCase().replace(/[“”″]/g,'"').replace(/[‘’′]/g,"'").replace(/(\d)\s*[X×]\s*(?=\d)/g,'$1X').replace(/\b(HSS|MC|HP|W|C|S)\s+(?=\d)/g,'$1'),out=[];let m;
+ const u=norm(t),recs=[];let m;
  const col=/\b(?:COLUMN|COL\.?|POST)\b/.test(u)&&!/\b(?:BEAM|GIRDER)\b/.test(u);
- for(const r of u.matchAll(SEC))out.push({size:r[0].replace(/ /g,''),kind:col?'col':'beam'});
- if(m=/\b(\d+)X(\d+)X(\d+\/\d+)"? STEEL BEAM/.exec(u))out.push({size:`HSS${Math.max(m[1],m[2])}X${Math.min(m[1],m[2])}X${m[3]}`,kind:'beam'});
- for(const r of u.matchAll(/(\d+)"?X(\d+)"? STEEL (?:COLUMN|POST|COL\b)/g))out.push({size:`${r[1]}X${r[2]} COLUMN`,kind:'col'});
- if(m=/(\d[\d\-\/]*" DIA\.?) STEEL (?:COLUMN|POST|COL\b)/.exec(u))out.push({size:m[1].replace(/\.?$/,'.')+' COLUMN',kind:'col'});
- for(const r of u.matchAll(/(\d+\/\d+)"? ?X ?(\d+)" [A-Z ]*PLATE/g))out.push({size:`PL ${r[1]}"X${r[2]}"`,kind:'plate'});
- for(const r of u.matchAll(/(\d+)"X(\d+)"X(\d+\/\d+)" STEEL BASE PLATE/g))out.push({size:`PL ${r[3]}"X${r[1]}"X${r[2]}"`,kind:'plate'});
- if(/^HEADER$/.test(u.trim()))out.push({size:'HEADER',kind:'beam',unk:1});
+ const add=(start,end,size,kind,extra)=>recs.push({start,end,size,kind:kind||(col?'col':'beam'),...extra});
+ for(const [rx,type] of REFS){rx.lastIndex=0;while(m=rx.exec(u)){
+  if(type==='pipe')add(m.index,m.index+m[0].length,pipeSize(m[0]));
+  else if(type==='angle'){const z=m[0].replace(/\s/g,'');const dbl=/^2L/.test(z);add(m.index,m.index+m[0].length,z,undefined,dbl?{parts:2,comp:z.slice(1)}:{})}
+  else add(m.index,m.index+m[0].length,m[0].replace(/\s/g,''));
+ }}
+ if(m=/\b(\d+)X(\d+)X(\d+\/\d+)"? STEEL BEAM/.exec(u))add(m.index,m.index+m[0].length,`HSS${Math.max(m[1],m[2])}X${Math.min(m[1],m[2])}X${m[3]}`,'beam');
+ if(m=/\b(\d+)"?X(\d+)"? STEEL (?:COLUMN|POST|COL\b)/.exec(u))add(m.index,m.index+m[0].length,`${m[1]}X${m[2]} COLUMN`,'col');
+ if(m=/(\d[\d\-\/]*" DIA\.?) STEEL (?:COLUMN|POST|COL\b)/.exec(u))add(m.index,m.index+m[0].length,m[1].replace(/\.?$/,'.')+' COLUMN','col');
+ for(const r of u.matchAll(/(\d+\/\d+)"? ?X ?(\d+)" [A-Z ]*PLATE/g))add(r.index,r.index+r[0].length,`PL ${r[1]}"X${r[2]}"`,'plate');
+ for(const r of u.matchAll(/(\d+)"X(\d+)"X(\d+\/\d+) STEEL BASE PLATE/g))add(r.index,r.index+r[0].length,`PL ${r[3]}"X${r[1]}"X${r[2]}"`,'plate');
+ if(/^HEADER$/.test(u.trim()))add(0,u.length,'HEADER','beam',{unk:1});
+ const used=[],typ=/\bTYP(?:ICAL)?\.?\b/.test(u);
+ for(const r of recs.slice().sort((a,b)=>a.start-b.start||a.end-b.end)){
+  const q=qtyIn(u,r,used);if(q)Object.assign(r,{q:q.q,qt:q.qt,qf:q.qf,qp:q.qp});if(typ)r.typ=1;
+ }
+ const out=recs.slice().sort((a,b)=>a.start-b.start||a.end-b.end).map(({start,end,...r})=>r);
  return out.filter((r,i)=>!out.slice(0,i).some(q=>q.size===r.size&&q.kind===r.kind));
 }
+function suspects(t){
+ const u=norm(t),out=[];let m;
+ const RX=/\b(?:HSS|TS|PIPE|WT|MT|ST|MC|HP|W|M|S|C|L|2L)\s*\d[\w.\-\/]*(?:\s+(?:STD|XS|XXS))?/g;
+ while(m=RX.exec(u)){
+  const tok=m[0].trim();if(!/X/i.test(tok)&&!/^PIPE\s+\d/i.test(tok))continue;
+  const z=sizes(tok);
+  if(!z.length){out.push({text:tok,reason:'unrecognized'});continue}
+  const a=tok.replace(/[^A-Z0-9]/g,'');
+  if(!z.some(q=>a===q.size.replace(/[^A-Z0-9]/g,'')))out.push({text:tok,reason:'partial'});
+ }
+ return out;
+}
+function sectionKey(t){
+ let s=clean(String(t??'')).toUpperCase().replace(/[“”″]/g,'"').replace(/[‘’′]/g,"'").replace(/[×]/g,'X').replace(/\s*X\s*/g,'X').replace(/\s+/g,' ');
+ s=s.replace(/\b(2L|HSS|TS|WT|MT|ST|MC|HP|W|C|S|L)\s+(?=[\d.])/g,'$1');
+ if(/^PIPE\b/.test(s)){
+  const m=/^PIPE\s*(\d+(?:-\d+\/\d+|\/\d+)?)(?:\s*(STD|XS|XXS))?$/.exec(s);
+  return m?'PIPE '+m[1]+(m[2]?' '+m[2]:''):s.replace(/^PIPE\s*/,'PIPE ');
+ }
+ const m=/^((?:2L|HSS|TS|WT|MT|ST|MC|HP|W|C|S|L)\S*)(?:\s+.*)?$/.exec(s);
+ if(m)s=m[1];
+ if(/^TS(?=\d)/.test(s))s='HSS'+s.slice(2);
+ if(/^HSS/.test(s))s=s.split('X').map((part,i)=>i>0&&part.startsWith('.')?'0'+part:part).join('X');
+ return s;
+}
+
 function scaleOf(t){
  const u=t.replace(/[“”″]/g,'"').replace(/[‘’′]/g,"'").replace(/[–—]/g,'-');
  const m=/(\d+(?:[- ]\d+\/\d+|\/\d+)?)\s*"\s*=\s*(\d+)\s*'(?:\s*-?\s*(\d+)(?:\s+(\d+)\/(\d+))?\s*")?/.exec(u);
@@ -45,9 +105,25 @@ function span(lo,hi,ded){
  return hi-lo-d>0?{f:hi-lo-d,bad:''}:{f:null,bad:'deduction is more than the height'};
 }
 // pieces on a row from its callouts: get(i) -> {st,q}. Ignored callouts count zero, a typed quantity replaces the default
-function pieces(row,get){
- const d=row.ref?0:1;
- return row.at.reduce((a,_,i)=>{const e=get(i)||{};if(e.st==='ignored')return a;return a+(e.q!=null&&e.q!==''&&Number.isSafeInteger(+e.q)&&+e.q>=0?+e.q:d)},0);
+function pieces(row,get){return qflags(row,get).q}
+function rowCtx(row,get){
+ const g=get||(()=>undefined),act=row.at.map((a,i)=>({a,i,e:g(i)||{}})).filter(o=>o.e.st!=='ignored');
+ const typ=act.some(o=>o.a.typ),ex=act.filter(o=>o.a.q!=null&&+o.a.q>0),amb=!row.ref&&(typ||(act.length>1&&ex.length>0)),mult=!row.ref&&!amb&&act.length===1&&ex.length===1&&+ex[0].a.q>1;
+ return{act,typ,ex,amb,mult};
+}
+function validQ(v){return v!=null&&v!==''&&Number.isSafeInteger(+v)&&+v>=0}
+function pieceAt(row,ai,get){
+ const g=get||(()=>undefined),e=g(ai)||{};if(e.st==='ignored')return 0;
+ if(validQ(e.q))return +e.q;
+ const a=row.at[ai];if(!a||row.ref)return 0;
+ const c=rowCtx(row,g);
+ return c.amb?1:(a.q!=null&&+a.q>0?+a.q:1);
+}
+function qflags(row,get){
+ const g=get||(()=>undefined),c=rowCtx(row,g);let q=0;
+ for(const o of c.act)q+=pieceAt(row,o.i,g);
+ const parts=row.parts||c.act[0]?.a.parts||1;
+ return{q,amb:c.amb,typ:c.typ,mult:c.mult,explicit:c.ex.length>0,parsed:c.ex.map(o=>o.a.q),parts,comp:q*parts};
 }
 // id of a file from its contents, so two jobs with the same file name never share edits
 // (plain arithmetic: crypto.subtle is missing when the app is served over http on a LAN)
@@ -209,7 +285,7 @@ async function readPage(page,OPS){
   for(const i of items)for(let x=i.x-i.hw+5;x<=i.x+i.hw-5;x+=g/2)for(let y=i.y-i.hh+5;y<=i.y+i.hh-5;y+=g/2)put(x,y)}
  const plan=items.some(i=>i.src==='text'&&i.x<W*.8&&/\bPLAN\b/i.test(i.t))||items.some(i=>i.src==='text'&&/\bPLAN\b/i.test(i.t));
  for(const h of hit){h.main=!scales.length||scaleAt(h.x,h.y).ft===main.ft;h.exist=/EXIST/i.test(h.t);h.note=/POINT LOAD|BEYOND/i.test(h.t);
-  h.bare=h.t.replace(/[^A-Z0-9]/gi,'').length<=h.size.replace(/[^A-Z0-9]/gi,'').length+2;
+  h.bare=h.t.replace(/\bTYP(?:ICAL)?\.?\b/gi,'').replace(/^\s*\(\s*\d{1,3}\s*\)\s*/,'').replace(/^\s*\d{1,3}\s*-\s*/,'').replace(/\s*\(\s*\d{1,3}\s*\)\s*$/,'').replace(/[^A-Z0-9]/gi,'').length<=h.size.replace(/[^A-Z0-9]/gi,'').length+2;
   h.c=h.kind==='beam'&&h.bare&&h.main?near(h,R):[];if(h.kind==='beam'&&!h.bare&&h.main&&!h.exist)h.tips=leader(h,SG)}
  const line=r=>{const P=q=>[r.ux*q-r.uy*r.off,r.uy*q+r.ux*r.off];return{w:r.w,gaps:r.gaps,ad:r.ad,long:r.long,pt:r.e-r.s,a:P(r.s),b:P(r.e)}};
  const levels=[];for(const i of items)for(const e of elevations(i.t))if(e.type)levels.push({...e,x:i.x,y:i.y});
@@ -284,7 +360,7 @@ function nav(P,idx){
  return{sheets,links};
 }
 // pages: [{name, ...readPage()}] in order
-function build(P){
+function build(P,opts){
  // heaviest line weight that several callouts sit beside = the beam line weight
  const tally={};P.forEach(p=>p.hit.forEach(h=>{if(h.c[0]){const w=h.c[0].w.toFixed(1);tally[w]=(tally[w]||0)+1}}));
  const ws=Object.entries(tally).map(([w,n])=>[+w,n]),top=Math.max(0,...ws.map(x=>x[1])),heavy=Math.max(0,...ws.filter(x=>x[1]>=Math.min(3,top)).map(x=>x[0]));
@@ -317,14 +393,26 @@ function build(P){
   p.loose=free.filter(r=>!r.taken)}
  const sheets=P.filter(p=>p.hit.length).map(p=>({p,s:p.name,page:p.n,plan:p.plan&&p.hit.some(h=>!h.exist&&!h.note&&h.main&&(h.ft||h.kind==='col'||h.kind==='beam'&&h.bare&&!h.unk)),scale:p.main&&p.main.txt}));
  for(const b of sheets)if(b.plan)for(const a of sheets){if(a===b||!a.plan||a.rep||!a.p.main||!b.p.main||a.p.main.ft>=b.p.main.ft)continue;let n=0;b.p.set.forEach(t=>a.p.set.has(t)&&n++);if(n/b.p.set.size>.5){b.rep=a.s;break}}
- const rows=[],planSizes=new Set(),pos=h=>({x:Math.round(h.x),y:Math.round(h.y),b:[Math.round(h.hw||30),Math.round(h.hh||12)],...(h.a?{l:[...h.a,...h.b].map(Math.round)}:{})});
+ const rows=[],planSizes=new Set(),pos=h=>{const o={x:Math.round(h.x),y:Math.round(h.y),b:[Math.round(h.hw||30),Math.round(h.hh||12)],...(h.a?{l:[...h.a,...h.b].map(Math.round)}:{})};if(h.q)Object.assign(o,{q:h.q,qt:h.qt,qf:h.qf,qp:h.qp});if(h.typ)o.typ=1;if(h.parts)o.parts=h.parts;if(h.t)o.t=h.t;return o};
  for(const q of sheets){if(!q.plan)continue;const g=new Map();
   for(const h of q.p.hit){if(!h.main||h.note||h.exist||h.dup||h.kind==='plate'||(h.kind==='beam'&&!h.bare)||(h.unk&&!h.ft))continue;
-   const f=h.ft?Math.round(h.ft*48)/48:null,k=h.kind+'|'+h.size+'|'+f+(h.guess?'g':'')+(h.conf||'');let r=g.get(k);if(!r){g.set(k,r={s:q.s,page:q.page,size:h.size,kind:h.kind,f,q:0,at:[],...(h.unk?{unk:1}:{}),...(h.guess?{guess:1}:{}),...(h.conf?{conf:h.conf}:{}),...(h.sym?{sym:1}:{})});rows.push(r)}r.q++;r.at.push(pos(h));planSizes.add(h.size)}}
- for(const q of sheets)if(q.plan)for(const r of q.p.loose){const x=(r.a[0]+r.b[0])/2,y=(r.a[1]+r.b[1])/2;rows.push({s:q.s,page:q.page,size:'UNLABELED',kind:'beam',f:Math.round(r.pt/72*q.p.main.ft*48)/48,q:1,unk:1,loose:1,at:[{x:Math.round(x),y:Math.round(y),b:[8,8],l:[...r.a,...r.b].map(Math.round)}]})}
+   const f=h.ft?Math.round(h.ft*48)/48:null,k=h.kind+'|'+h.size+'|'+f+(h.guess?'g':'')+(h.conf||'');let r=g.get(k);if(!r){g.set(k,r={s:q.s,page:q.page,size:h.size,kind:h.kind,f,q:0,at:[],...(h.unk?{unk:1}:{}),...(h.guess?{guess:1}:{}),...(h.conf?{conf:h.conf}:{}),...(h.sym?{sym:1}:{}),...(h.parts?{parts:h.parts,comp:h.comp}:{})});rows.push(r)}r.q++;r.at.push(pos(h));planSizes.add(h.size)}}
+ for(const q of sheets)if(q.plan)for(const r of q.p.loose){const x=(r.a[0]+r.b[0])/2,y=(r.a[1]+r.b[1])/2;rows.push({s:q.s,page:q.page,size:'UNLABELED',kind:'beam',f:Math.round(r.pt/72*q.p.main.ft*48)/48,q:1,unk:1,loose:1,at:[{x:Math.round(x),y:Math.round(y),b:[8,8],l:[...r.a,...r.b].map(Math.round),t:'UNLABELED'}]})}
  const bp=[];for(const q of sheets)if(q.plan)for(const i of q.p.items)if(/^B\.?P\.?$/.test(i.t)&&(!q.p.main||q.p.scaleAt(i.x,i.y).ft===q.p.main.ft))bp.push({s:q.s,page:q.page,x:Math.round(i.x),y:Math.round(i.y),b:[Math.round(i.hw+4),Math.round(i.hh+3)]});
  const ref=new Map();
- for(const q of sheets)for(const h of q.p.hit){if(planSizes.has(h.size)||h.exist||h.note||h.unk)continue;let r=ref.get(h.size);if(!r){ref.set(h.size,r={s:q.s,page:q.page,size:h.size,kind:h.kind,f:null,q:0,ref:1,at:[pos(h)]});rows.push(r)}}
+ for(const q of sheets)for(const h of q.p.hit){if(planSizes.has(h.size)||h.exist||h.note||h.unk)continue;let r=ref.get(h.size);if(!r){ref.set(h.size,r={s:q.s,page:q.page,size:h.size,kind:h.kind,f:null,q:0,ref:1,at:[pos(h)],...(h.parts?{parts:h.parts,comp:h.comp}:{})});rows.push(r)}}
+ const W=opts&&opts.weight,audit=[],audSeen=new Set();
+ const aud=o=>{const k=[o.page,o.reason,o.x,o.y,o.text,o.size].join('|');if(audSeen.has(k))return;audSeen.add(k);audit.push({id:'aud|'+k,...o})};
+ for(const p of P)for(const i of p.items)for(const s of suspects(i.t))aud({s:p.name,page:p.n,x:Math.round(i.x),y:Math.round(i.y),b:[Math.round(i.hw||30),Math.round(i.hh||12)],text:i.t,size:s.text,reason:s.reason,detail:s.reason==='partial'?'Partially parsed steel callout':'Suspected steel callout not recognized'});
+ for(const r of rows){const a=r.at[0];if(!a)continue;
+  if(r.unk)aud({s:r.s,page:r.page,x:a.x,y:a.y,b:a.b,text:a.t||(r.loose?'Beam line with no size':'HEADER'),size:r.loose?'UNLABELED':'HEADER',kind:r.kind,reason:r.loose?'unlabeled-beam':'unknown-size',detail:r.loose?'Beam line with no size callout':'Header without a size'});
+  if(!r.unk&&W&&W(r.size)==null)for(const a of r.at)aud({s:r.s,page:r.page,x:a.x,y:a.y,b:a.b,text:a.t||r.size,size:r.size,kind:r.kind,reason:'missing-weight',detail:'No weight in the shape table for '+sectionKey(r.size)});
+  const qf=qflags(r,()=>({}));
+  if(qf.typ)aud({s:r.s,page:r.page,x:a.x,y:a.y,b:a.b,text:a.t||r.size,size:r.size,kind:r.kind,reason:'typ-note',detail:'TYP note; quantity kept at one per occurrence for review'});
+  else if(qf.amb)aud({s:r.s,page:r.page,x:a.x,y:a.y,b:a.b,text:a.t||r.size,size:r.size,kind:r.kind,reason:'ambiguous-quantity',detail:'Repeated explicit quantities; not multiplied automatically'});
+  else if(qf.mult)aud({s:r.s,page:r.page,x:a.x,y:a.y,b:a.b,text:a.t||r.size,size:r.size,kind:r.kind,reason:'multiplied-callout',detail:'Explicit callout quantity '+qf.q+' requires review'});
+ }
+ audit.sort((a,b)=>(a.page||0)-(b.page||0)||a.y-b.y||a.x-b.x);
  const text=new Map(),mine=[],cnt=new Map();let n=0;
  for(const p of P){for(const i of p.items){if(i.t.length<3)continue;n++;let t=text.get(i.t);if(!t)text.set(i.t,t={});t[p.name]=(t[p.name]||0)+1}
   for(const m of p.marks){n++;const l=FT.test(m.t)?m.t.replace(FT,'').trim():'',z=sizes(m.t)[0],o={s:p.name,sub:m.sub,c:m.t,l:'',d:'',by:m.who,n:null,f:null};
@@ -353,7 +441,7 @@ function build(P){
   if(near.length<2)continue;const lo=near.reduce((a,b)=>b.ft<a.ft?b:a),hi=near.reduce((a,b)=>b.ft>a.ft?b:a);if(hi.ft===lo.ft)continue;
   const datums=[...new Set(near.map(l=>l.datum||''))],amb=near.length>2||datums.length>1,corr=f=>{const g=proj.get(Math.round(f*48)/48);return g?g.sheets.size:1};
   r.prop={s:r.s,page:r.page,size:r.size,lower:{ft:lo.ft,type:lo.type,label:lo.label},upper:{ft:hi.ft,type:hi.type,label:hi.label},diff:Math.round((hi.ft-lo.ft)*48)/48,conf:amb?'low':near.length===2?'high':'med',amb,datums,evidence:near.map(l=>({ft:l.ft,type:l.type,label:l.label,sheet:p.name,page:p.n,x:l.x,y:l.y,txt:l.txt,datum:l.datum,sub:l.sub,corr:corr(l.ft)}))}}
- return{n,mine,text:[...text],levels,levelGroups,index:[...idx.values()],steel:{nav:NAV,marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,page:q.page,plan:!!q.plan,rep:q.rep||null,scale:q.scale})),rows,bp}};
+ return{n,mine,text:[...text],levels,levelGroups,index:[...idx.values()],steel:{nav:NAV,marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,page:q.page,plan:!!q.plan,rep:q.rep||null,scale:q.scale})),rows,bp,audit}};
 }
-G.SteelReader={deduct,span,pieces,fingerprint,build,readPage,sizes,scaleOf,parseLen,elevations,clean,segs,shapes,runs,sheetId,skey,sheetNumber};
+G.SteelReader={deduct,span,pieces,pieceAt,qflags,fingerprint,build,readPage,sizes,suspects,sectionKey,scaleOf,parseLen,elevations,clean,segs,shapes,runs,sheetId,skey,sheetNumber};
 })(typeof window!=='undefined'?window:globalThis);
