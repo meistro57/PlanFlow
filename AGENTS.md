@@ -20,9 +20,17 @@ PlanFlow is a browser-based structural steel takeoff and shop-drawing tool. It i
 | `tests/shop.cjs` | Dedicated shop-drawing Node test suite |
 | `tests/export.cjs` | Export security and golden-output Node test suite |
 | `tests/member.cjs` | Individual member identity, datum safety, migration and reconciliation Node test suite |
+| `tests/lab.cjs` | Accuracy Lab determinism, production-import, metric-tampering and baseline reproduction Node test suite |
 | `tests/browser.cjs` | Headless Chromium browser smoke tests |
 | `tests/golden/` | Deterministic golden fixtures |
-| `.github/workflows/ci.yml` | GitHub Actions CI for Node and browser suites |
+| `lab/generator.cjs` | Seeded synthetic PDF/ground-truth manifest generator for the Structural Drawing Accuracy Lab |
+| `lab/pipeline.cjs` | Production PDF.js → `SteelReader` → `MemberModel` adapter used by the benchmark runner |
+| `lab/metrics.cjs` | Deterministic matching, metric calculation, review/abstention scoring and diagnostics |
+| `lab/benchmark.cjs` | Accuracy Lab corpus runner and deterministic JSON/Markdown report CLI |
+| `lab/generate.cjs` | CLI to write generated PDFs and manifests for inspection or browser loading |
+| `docs/accuracy-lab.md` | Benchmark methodology, seeds, tolerances, baseline and synthetic limitations |
+| `docs/benchmarks/` | Committed deterministic v0.6.0 baseline reports |
+| `.github/workflows/ci.yml` | GitHub Actions CI for Node, accuracy lab and browser suites |
 
 There is **no `package.json`, Makefile, or build system**. GitHub Actions CI runs the test suites with Node and a pinned Playwright Chromium install. Do not add a build system or linter unless asked.
 
@@ -39,8 +47,9 @@ python3 -m http.server 8080 --bind 127.0.0.1
 Run tests (Node 18+):
 
 ```bash
-node --test tests/regression.cjs tests/member.cjs tests/shop.cjs tests/export.cjs
+node --test tests/regression.cjs tests/member.cjs tests/shop.cjs tests/export.cjs tests/lab.cjs
 node --test tests/browser.cjs
+node lab/benchmark.cjs --check
 ```
 
 There is no lint/typecheck command.

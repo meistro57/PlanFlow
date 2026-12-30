@@ -101,13 +101,21 @@ The pages currently request Google Fonts, so the interface may make an external 
 | `tests/member.cjs` | Member identity, datum intelligence, migration and reconciliation regression suite |
 | `tests/shop.cjs` | Dedicated synthetic shop-drawing regression suite |
 | `tests/export.cjs` | Export security and deterministic golden-output checks |
+| `tests/lab.cjs` | Accuracy Lab determinism, production-import, metric-tampering and baseline-reproduction tests |
 | `tests/golden/` | Golden fixtures for representative takeoffs, shop drawings and exports |
 | `tests/browser.cjs` | Headless Chromium browser smoke tests for both workspaces |
+| `lab/generator.cjs` | Seeded synthetic structural PDF and independent ground-truth manifest generator |
+| `lab/pipeline.cjs` | Production PDF.js → `SteelReader` → `MemberModel` import adapter for benchmarks |
+| `lab/metrics.cjs` | Deterministic matching, metric definitions, review capture and abstention scoring |
+| `lab/benchmark.cjs` | Accuracy corpus runner, JSON/Markdown reports and baseline check CLI |
+| `lab/generate.cjs` | Synthetic PDF/manifest output CLI for inspection or loading into PlanFlow |
+| `docs/accuracy-lab.md` | Ground-truth, scoring, seed and synthetic-to-real benchmark documentation |
+| `docs/benchmarks/` | Deterministic v0.6.0 baseline report in Markdown and JSON |
 
 Run the Node test suites using Node.js 18 or later:
 
 ```bash
-node --test tests/regression.cjs tests/member.cjs tests/shop.cjs tests/export.cjs
+node --test tests/regression.cjs tests/member.cjs tests/shop.cjs tests/export.cjs tests/lab.cjs
 ```
 
 Browser smoke tests use headless Chromium through Playwright when `playwright-core` and a Chromium binary are available; otherwise they report as skipped without failing the Node suites:
@@ -116,7 +124,18 @@ Browser smoke tests use headless Chromium through Playwright when `playwright-co
 node --test tests/browser.cjs
 ```
 
-GitHub Actions runs the same suites with Node 20 and a pinned Playwright Chromium install. The tests cover PDF extraction, quantity and level review, individual member identity, datum-safe levels, legacy migration, shop-drawing integrity, export security, golden outputs and real browser workflows. Interactive validation against production drawing sets is still needed. See the [changelog](CHANGELOG.md) for current limitations.
+### Structural Drawing Accuracy Lab
+
+The v0.6.0 Accuracy Lab generates seeded synthetic structural drawing PDFs from an independent ground-truth manifest and scores the real production import, extraction and member-model pipeline. It covers clean, realistic CAD-export and adversarial/ambiguous tiers, reports recognition, section, quantity, length, elevation, reference, weight, review and silent-error metrics, and records an honest baseline in [`docs/benchmarks/v0.6.0-baseline.md`](docs/benchmarks/v0.6.0-baseline.md) and its JSON twin. No parser changes are made merely to improve scores; confirmed weaknesses are documented in [`docs/accuracy-lab.md`](docs/accuracy-lab.md).
+
+```bash
+node lab/benchmark.cjs
+node lab/benchmark.cjs --out docs/benchmarks
+node lab/benchmark.cjs --check
+node lab/generate.cjs --out /tmp/planflow-accuracy-lab
+```
+
+GitHub Actions runs the same suites with Node 20 and a pinned Playwright Chromium install, including the accuracy lab tests and baseline reproduction check. The tests cover PDF extraction, quantity and level review, individual member identity, datum-safe levels, legacy migration, shop-drawing integrity, export security, golden outputs, synthetic accuracy benchmarks and real browser workflows. Interactive validation against production drawing sets is still needed. See the [changelog](CHANGELOG.md) for current limitations.
 
 ## The Flow family
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.6.0 — unreleased / Mission 01 member and datum intelligence ([#22](https://github.com/meistro57/PlanFlow/issues/22), [#23](https://github.com/meistro57/PlanFlow/pull/23))
+## v0.6.0 — unreleased / Mission 01 member intelligence and Mission 02 Accuracy Lab ([#22](https://github.com/meistro57/PlanFlow/issues/22), [#23](https://github.com/meistro57/PlanFlow/pull/23), [#24](https://github.com/meistro57/PlanFlow/issues/24), [#25](https://github.com/meistro57/PlanFlow/pull/25))
 
 - Introduce a versioned `planflow.member-model` (`0.6.0`) in `member.js` that separates drawing callout occurrences, individual physical member candidates, unresolved quantity groups and derived aggregates. Identified members receive durable document-local IDs and keep source evidence, location/geometry when known, orientation, measured or estimated length, section size, quantity and review state.
 - Split identical columns at different drawing locations into independent candidates with their own lower/upper bearing levels, deductions, section sizes, quantities and verification states. The steel list, graphical column schedule, weight totals and schedule/takeoff exports derive from individual members and unresolved groups with no double counting.
@@ -14,11 +14,20 @@
 - Preserve explicit clears of member assignments and deductions across recalculation and reload instead of falling back to retained legacy row values.
 - Add `tests/member.cjs` and browser coverage for independent column editing, schedule dragging and persistence, explicit multiplied quantities, duplicates, detail-only callouts, ignored/restored members, incompatible datums, local stepped and negative/zero levels, legacy migration and aggregate reconciliation. Document schema and invariants in `docs/member-model.md`.
 
+### Mission 02 — Structural Drawing Accuracy Lab ([#24](https://github.com/meistro57/PlanFlow/issues/24), [#25](https://github.com/meistro57/PlanFlow/pull/25))
+
+- Add `lab/generator.cjs`, a deterministic seeded synthetic structural drawing generator producing CAD-style selectable-text PDFs with title blocks, beam and column plans, dashed beam geometry, scales, dimensions, elevations, levels, detail references and views. Identical seeds reproduce identical PDF bytes and manifests; the default corpus spans clean, realistic CAD-export and adversarial/ambiguous tiers across six fixtures (`clean-01`/`clean-02` 61001/61002, `realistic-01`/`realistic-02` 62001/62002, `adversarial-01`/`adversarial-02` 63001/63002).
+- Publish an independent versioned ground-truth manifest per fixture separating visible page evidence from generator truth: expected sheets, views, physical members, unresolved quantity groups, sections, quantities, geometry/lengths, independent catalog weights, elevations/datums, references, review conditions and deliberate abstentions.
+- Exercise the real production pipeline (`lab/pipeline.cjs`: PDF.js `readPage` → `SteelReader.build` → `MemberModel.build`/`resolve` with the embedded production weight table) and score with deterministic one-to-one page/location/geometry matching (`lab/metrics.cjs`). Report precision/recall, missed/false-positive members and groups, section/quantity accuracy, length error and coverage, level and reference accuracy, weight discrepancies with completeness context, review-capture effectiveness, abstentions and silent extraction errors with explicit denominators.
+- Add `lab/benchmark.cjs` for human-readable Markdown and machine-readable JSON baseline reports and `--check` reproduction, plus `lab/generate.cjs` to emit fixture PDFs/manifests for inspection or loading into the browser app. Commit the honest v0.6.0 baseline under `docs/benchmarks/` and document methodology, tolerances, seeds, commands, confirmed parser weaknesses and synthetic-to-real limits in `docs/accuracy-lab.md`.
+- Add `tests/lab.cjs` covering seed reproducibility, visible/truth manifest separation, real-import smoke tests, matcher/metric detection of intentionally wrong members/groups/levels/references/review/abstentions, missing-prediction accounting and committed-baseline reproduction; run the lab tests and `node lab/benchmark.cjs --check` in CI.
+
 ### Known limitations — v0.6.0
 
 - Member identity is limited to callout/geometry locations available in the PDF. Automatic grid recognition, XYZ coordinate calibration, cross-floor matching, 3D visualization and Advance Steel export remain out of scope.
 - Legacy grouped assignments that cannot be mapped safely to individual members stay blocked behind review rather than being distributed automatically.
 - Extraction and callout association remain heuristic; uncertain results stay visible for human review.
+- The Accuracy Lab baseline uses a small handcrafted synthetic corpus with a single embedded font and documented parser-oriented conventions; it exposes confirmed weaknesses but is not a substitute for validation against representative real CAD drawing sets.
 
 ## v0.5.2 — corrective missions and export security
 
