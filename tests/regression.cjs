@@ -445,10 +445,31 @@ test('suspected unparsed steel text carries source locations in the audit',async
  const r=await beamDoc((p,put)=>{put('M6X4.4',200,600,14);put('HSS6X6X',200,500,14)});
  for(const [reason,text] of [['unrecognized','M6X4.4'],['partial','HSS6X6X']]){const a=r.steel.audit.find(x=>x.reason===reason&&x.text===text);assert.ok(a,reason);assert.equal(a.s,'S1.0');assert.ok(a.x>0&&a.y>0);assert.ok(a.page===1)}
 });
-test('a sheet with only unrecognized callouts still has a reviewable sheet entry',async()=>{
+test('audit-only sheet keeps audit visibility without becoming a structural plan',async()=>{
  const r=await beamDoc((p,put)=>{put('M6X4.4',200,400,14)});
- assert.ok(r.steel.sheets.some(s=>s.s==='S1.0'&&s.plan&&s.printed==='S1.0'&&s.uid));
+ const sh=r.steel.sheets.find(s=>s.s==='S1.0');
+ assert.ok(sh);assert.equal(sh.plan,false);assert.equal(sh.audit,true);assert.equal(sh.printed,'S1.0');assert.ok(sh.uid);
  assert.ok(r.steel.audit.some(a=>a.reason==='unrecognized'&&a.s==='S1.0'));
+});
+test('detail-only sheet with recognized and unrecognized steel adds no takeoff quantity',async()=>{
+ const result=await navDoc([
+  {name:'S3.1',draw:(p,put)=>{put(p,'S3.1',850,45,24);put(p,`SCALE: 1/4" = 1'-0"`,100,100,12);put(p,'(4) W16X26',260,370,14);put(p,'M6X4.4',700,400,14);beamLine(p)}},
+ ]);
+ const sh=result.steel.sheets.find(s=>s.s==='S3.1');assert.ok(sh);assert.equal(sh.plan,false);assert.equal(sh.audit,true);
+ const row=result.steel.rows.find(r=>r.size==='W16X26');
+ if(row)assert.ok(row.ref&&row.q===0,'recognized detail steel stays reference-only with zero quantity');
+ assert.ok(result.steel.audit.some(a=>a.reason==='unrecognized'&&a.s==='S3.1'));
+});
+test('detail sheet recognized steel does not add to a plan sheet of the same size',async()=>{
+ const result=await navDoc([
+  {name:'S3.1',draw:(p,put)=>{put(p,'S3.1',850,45,24);put(p,`SCALE: 1/4" = 1'-0"`,100,100,12);put(p,'(4) W16X26',260,370,14);put(p,'M6X4.4',700,400,14);beamLine(p)}},
+  {name:'S1.0',draw:(p,put)=>{put(p,'S1.0',850,45,24);put(p,'FRAMING PLAN',100,720,22);put(p,`SCALE: 1/4" = 1'-0"`,100,100,12);put(p,'(4) W16X26',260,370,14);beamLine(p)}},
+ ]);
+ const plans=result.steel.sheets.filter(s=>s.plan).map(s=>s.s);
+ assert.deepEqual(plans,['S1.0']);
+ const row=result.steel.rows.find(r=>r.size==='W16X26'&&!r.ref);assert.ok(row);
+ assert.equal(row.at.length,1);assert.equal(S.qflags(row,()=>undefined).q,4);
+ assert.equal(result.steel.rows.filter(r=>r.ref).length,0);
 });
 test('duplicate printed sheet ids keep identity and mark the target ambiguous',async()=>{
  const result=await navDoc([
@@ -506,3 +527,4 @@ test('missing targets outside the set prefix are still queued',async()=>{
  ]);
  for(const k of ['Z9.9','Q7.7']){const l=result.steel.nav.links.find(x=>x.k===k);assert.ok(l,k);assert.equal(l.bad,'sheet');assert.equal(l.to,0)}
 });
+require('./shop.cjs');

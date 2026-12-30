@@ -24,6 +24,28 @@
 - Recognize alphanumeric view identifiers such as `1A`, `2B` and `A1` in standalone bubbles, paired titles, slash references, split runs and rotated labels, while rejecting grid bubbles and unrelated text as views. Missing targets and ambiguous duplicate view IDs are queued rather than dropped.
 - Preserve decimal and alphabetic sheet suffixes, sheet label overrides, bookmarks and navigation. Row and verification state now follow the stable page identity across sheet renames and legacy edit keys migrate without silent reassignment.
 
+### Mission 03 — shop drawing integrity ([#15](https://github.com/meistro57/PlanFlow/issues/15), [#20](https://github.com/meistro57/PlanFlow/pull/20), review of [#19](https://github.com/meistro57/PlanFlow/pull/19))
+
+- Stop classifying an incomplete parts row as an assembly heading. Only rows with explicit ASSEMBLY/ASSY wording or marks become assembly headers; incomplete parts are retained with their original cell text, source page, row and location instead of being dropped or inventing assemblies.
+- Preserve and flag missing, unreadable, zero, negative and conflicting quantities, lengths and weights; accept common weight and feet-inch formats without turning missing values into confirmed zero. Reconcile assembly and drawing totals, retain duplicate part rows as duplicate candidates, and surface incomplete material groups.
+- Guard shop estimates against zero, missing, negative and non-finite weights and rates. Cost per pound is shown as unavailable instead of infinity or NaN, and material or finish costs wait for complete weights.
+- Never persist or restore an explicit FOR FAB or estimating stamp selection. Loading or reopening a drawing requires a fresh explicit selection before stamping, while combined and separate PDF exports keep working.
+- Separate audit-only sheet visibility from structural-plan takeoff eligibility, so a detail sheet containing recognized and unrecognized steel cannot contribute quantities while its findings remain reviewable.
+- Invalidate row quantity and weight verification decisions whenever callouts are ignored or restored, preventing a verified item from resurfacing when the active occurrence set changes. Add a dedicated synthetic shop-drawing regression suite and browser coverage for these paths.
+
+### Mission 03 review hardening ([#15](https://github.com/meistro57/PlanFlow/issues/15), review of [#20](https://github.com/meistro57/PlanFlow/pull/20))
+
+- Preserve signed inch-only lengths such as `-6"` and flag negative member lengths as invalid instead of silently turning them positive.
+- Treat zero-weight parts, conflicting quantity/weight values and weights derived from assumed quantities as incomplete. Known partial totals stay separate from estimates that are genuinely complete.
+- Require a renewed explicit stamp selection whenever the active drawing set changes, including importing additional drawings in the same session, removing drawings or toggling inclusion.
+
+### Known limitations — shop drawings
+
+- Parts-table detection is heuristic. Unsupported Advance Steel layouts (unrecognized column headings, merged or multiline headers, split table rows across pages) are reported as no parts table rather than guessed.
+- Assembly headings are recognized from explicit ASSEMBLY/ASSY wording or marks; other heading conventions need manual review.
+- Duplicate rows and ambiguous values are retained and flagged for review, not automatically merged or resolved.
+- Scanned or image-only shop drawings are unsupported; CAD-generated PDFs with selectable text are required.
+
 ## v0.5.1 — takeoff accuracy fixes
 
 - Open PDFs that carry visible annotations again, including Bluebeam-style markups, AutoCAD SHX text and PlanFlow's own marked-up output. These failed with "Assignment to constant variable" since v0.2.0.

@@ -277,3 +277,187 @@ test('browser: duplicate sheet import is ambiguous, rename resolves and preserve
  assert.equal(await page.locator('#rows input[data-f="q"]').first().inputValue(),'3');
  assert.deepEqual(errs,[]);await ctx.close();
 });
+test('browser: detail-only sheet with recognized and unrecognized steel adds no takeoff quantity',{skip:!enabled},async()=>{
+ const bytes=await makePages([(p,put)=>{put('S3.1',850,45,24);put('DETAIL A',100,720,22);put(`SCALE: 1/4" = 1'-0"`,100,100,12);put('(4) W16X26',260,370,14);put('M6X4.4',700,400,14);line(p)}]);
+ const {ctx,page,errs}=await openPdf(bytes);
+ await page.waitForFunction(()=>/\([1-9]/.test(document.querySelector('#nv').textContent));
+ assert.match(await figs(page),/0 lb/);
+ assert.doesNotMatch(await figs(page),/2,080/);
+ await gotoView(page,'list');
+ const lr=await page.locator('#rows').innerText();
+ assert.match(lr,/W16X26/);assert.match(lr,/reference on S3\.1/);
+ await gotoView(page,'verify');
+ const cks=await page.locator('#cks').innerText();
+ assert.match(cks,/Suspected steel callout: M6X4\.4/);assert.match(cks,/W16X26 is not on a plan/);
+ await gotoView(page,'callouts');
+ const au=await page.locator('#audList').innerText();assert.match(au,/finding: unrecognized/);assert.match(au,/M6X4\.4/);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: ignoring and restoring an occurrence keeps quantity verification open',{skip:!enabled},async()=>{
+ const bytes=await makePdf((p,put)=>{put('L4X4X1/4',260,370,14);put('L4X4X1/4',260,320,14);line(p,200,350);line(p,200,300)});
+ const {ctx,page,errs}=await openPdf(bytes);
+ await page.waitForFunction(()=>document.querySelector('#rows').textContent.includes('L4X4X1/4'));
+ await gotoView(page,'verify');
+ const ck=page.locator('#cks .ck').filter({hasText:'L4X4X1/4 has no weight in the shape table'}).first();
+ await ck.locator('[data-ok]').click();
+ await page.waitForFunction(()=>/\(0\)/.test(document.querySelector('#nv').textContent));
+ await gotoView(page,'callouts');
+ const ignore=page.locator('#coList [data-st="ignored"]');
+ assert.equal(await ignore.count(),2);
+ await ignore.nth(0).click();
+ await page.waitForFunction(()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('takeoff:'));if(!k)return false;const o=JSON.parse(localStorage.getItem(k));return Object.values(o).some(v=>v&&v.st==='ignored')});
+ await ignore.nth(0).click();
+ await page.waitForFunction(()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('takeoff:'));if(!k)return false;const o=JSON.parse(localStorage.getItem(k));return Object.values(o).some(v=>v&&v.st==='draft')&&!Object.values(o).some(v=>v&&v.st==='ignored')});
+ assert.match(await page.locator('#nv').innerText(),/\(1\)/);
+ const stored=await page.evaluate(()=>{for(const k of Object.keys(localStorage))if(k.startsWith('takeoff:'))return JSON.parse(localStorage.getItem(k))||{};return{}});
+ assert.equal(Object.keys(stored).some(k=>k.startsWith('ok|wt|')),false);
+ await gotoView(page,'verify');
+ assert.match(await page.locator('#cks').innerText(),/L4X4X1\/4 has no weight in the shape table/);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+function shopBytes({rows,headers}={}){
+ headers=headers||[['mark','Mark'],['qty','Qty'],['desc','Description'],['len','Length'],['grade','Grade'],['wt','Part Weight'],['tot','Total Weight']];
+ rows=rows||[
+  {mark:'B1',qty:1,desc:'BEAM ASSEMBLY'},
+  {mark:'B1-1',qty:1,desc:'W16X26',len:'10\'-0"',grade:'A992',wt:'0',tot:'0'},
+  {mark:'B1-2',qty:2,desc:'W12X26',len:'8\'-0"',grade:'A992',wt:'',tot:''},
+ ];
+ const X={mark:58,qty:120,desc:185,len:355,grade:475,wt:585,tot:695},B=[50,110,175,345,465,575,685,790];
+ return (async()=>{
+  const d=await pdfLib.PDFDocument.create(),p=d.addPage([1000,800]),font=await d.embedFont(pdfLib.StandardFonts.Helvetica),put=(t,x,y,s=10)=>p.drawText(t,{x,y,size:s,font});
+  put('A-101',850,45,24);put('A',930,55,12);
+  for(const x of B)p.drawLine({start:{x,y:720},end:{x,y:120},thickness:1,color:pdfLib.rgb(0,0,0)});
+  for(const[k,label]of headers)put(label,X[k],670,10);
+  let y=640;for(const row of rows){for(const[k]of headers){const v=row[k];if(v!=null)put(String(v),X[k],y,10)}y-=28}
+  return d.save();
+ })();
+}
+async function openShop(bytes){
+ const ctx=await browser.newContext({acceptDownloads:true});const page=await ctx.newPage(),errs=[];
+ page.on('pageerror',e=>errs.push(e.message));
+ await page.goto(base+'/combine.html');
+ await page.setInputFiles('#pick',{name:'shop.pdf',mimeType:'application/pdf',buffer:Buffer.from(bytes)});
+ await page.waitForFunction(()=>!document.querySelector('#main').hidden&&document.querySelector('#list').textContent.includes('B1'),null,{timeout:20000});
+ return{ctx,page,errs};
+}
+async function downloadBytes(page,sel){const[dl]=await Promise.all([page.waitForEvent('download'),page.click(sel)]);const st=await dl.createReadStream(),chunks=[];for await(const c of st)chunks.push(Buffer.from(c));return{name:dl.suggestedFilename(),bytes:Buffer.concat(chunks)}}
+async function stampCount(bytes){const d=await pdfLib.PDFDocument.load(bytes);let n=0;for(const p of d.getPages()){const a=p.node.Annots();if(!a)continue;for(let i=0;i<a.size();i++){const q=a.lookup(i);if(q&&q.lookup(pdfLib.PDFName.of('Subtype'))?.asString?.()==='/Stamp')n++}}return n}
+test('browser: shop review flags incomplete rows and zero-weight estimates stay finite',{skip:!enabled},async()=>{
+ const bytes=await shopBytes();
+ const {ctx,page,errs}=await openShop(bytes);
+ assert.match(await figs(page),/0 lb known/);
+ assert.match(await figs(page),/incomplete weight/);
+ const list=await page.locator('#list').innerText();
+ assert.match(list,/Zero weight on B1-1/);assert.match(list,/No weight on B1-2/);
+ assert.match(await page.locator('#mat').innerText(),/weight incomplete/);
+ const parts=await page.locator('#parts').innerText();
+ assert.match(parts,/zero-weight/);assert.match(parts,/missing-weight/);
+ const hrs=page.locator('#list input[data-h]').first();
+ await hrs.fill('2');await hrs.dispatchEvent('input');
+ const rate=page.locator('#r-shop');
+ await rate.fill('100');await rate.dispatchEvent('input');
+ await page.waitForFunction(()=>document.querySelector('#cost').textContent.includes('$200.00'));
+ const cost=await page.locator('#cost').innerText();
+ assert.match(cost,/Cost per lb unavailable/);assert.doesNotMatch(cost,/Infinity|NaN|∞/);
+ let dl=await download(page,'#cmat'),rows=csv(dl.text),h=rows[0];
+ assert.equal(dl.name,'Combined drawings material.csv');
+ assert.ok(h.includes('Incomplete'));
+ assert.ok(rows.some(r=>/missing weight/.test(r[h.indexOf('Incomplete')])),'material CSV surfaces incomplete weight');
+ dl=await download(page,'#cpart');rows=csv(dl.text);h=rows[0];
+ const iPart=h.indexOf('Part'),iFlags=h.indexOf('Flags'),iPage=h.indexOf('Page'),iWtText=h.indexOf('Part weight text');
+ assert.ok(iPart>=0&&iFlags>=0&&iPage>=0&&iWtText>=0);
+ const zero=rows.find(r=>r[iPart]==='B1-1'),miss=rows.find(r=>r[iPart]==='B1-2');
+ assert.ok(zero&&miss);
+ assert.equal(zero[iFlags],'zero-weight');assert.equal(zero[iWtText],'0');assert.equal(zero[iPage],'1');
+ assert.match(miss[iFlags],/missing-weight/);assert.equal(miss[iWtText],'');
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: shop combine and separate PDFs work and stamps require explicit selection after reload',{skip:!enabled},async()=>{
+ const bytes=await shopBytes();
+ const ctx=await browser.newContext({acceptDownloads:true});const page=await ctx.newPage(),errs=[];
+ page.on('pageerror',e=>errs.push(e.message));
+ const open=async()=>{await page.goto(base+'/combine.html');await page.setInputFiles('#pick',{name:'shop.pdf',mimeType:'application/pdf',buffer:Buffer.from(bytes)});await page.waitForFunction(()=>!document.querySelector('#main').hidden&&document.querySelector('#list').textContent.includes('B1'),null,{timeout:20000})};
+ await open();
+ assert.equal(await page.locator('#o-st').inputValue(),'');
+ await page.selectOption('#o-st','fab');
+ assert.equal(await page.locator('#o-st').inputValue(),'fab');
+ assert.doesNotMatch(await page.evaluate(()=>localStorage.getItem('shop-combiner2'))||'',/"stamp":"fab"/);
+ let dl=await downloadBytes(page,'#make');
+ assert.equal(await stampCount(dl.bytes),1,'explicit FOR FAB selection stamps the drawing page');
+ await page.reload();
+ await page.setInputFiles('#pick',{name:'shop.pdf',mimeType:'application/pdf',buffer:Buffer.from(bytes)});
+ await page.waitForFunction(()=>!document.querySelector('#main').hidden&&document.querySelector('#list').textContent.includes('B1'),null,{timeout:20000});
+ assert.equal(await page.locator('#o-st').inputValue(),'');
+ dl=await downloadBytes(page,'#make');
+ assert.equal(await stampCount(dl.bytes),0,'remembered FOR FAB stamp is not applied after reload');
+ const z=await downloadBytes(page,'#sep');
+ assert.equal(z.name,'Combined drawings.zip');assert.equal(z.bytes.slice(0,4).toString('hex'),'504b0304');
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: shop ordinary valid estimate uses confirmed weight and entered rates',{skip:!enabled},async()=>{
+ const bytes=await shopBytes({rows:[
+  {mark:'B1',qty:1,desc:'BEAM ASSEMBLY'},
+  {mark:'B1-1',qty:1,desc:'W16X26',len:'10\'-0"',grade:'A992',wt:'260',tot:'260'},
+ ]});
+ const {ctx,page,errs}=await openShop(bytes);
+ assert.match(await figs(page),/260 lb/);assert.match(await figs(page),/0\.13 tons/);
+ assert.doesNotMatch(await page.locator('#list').innerText(),/incomplete/i);
+ const hrs=page.locator('#list input[data-h]').first();
+ await hrs.fill('2');await hrs.dispatchEvent('input');
+ const mat=page.locator('#r-mat');await mat.fill('1');await mat.dispatchEvent('input');
+ const shop=page.locator('#r-shop');await shop.fill('100');await shop.dispatchEvent('input');
+ await page.waitForFunction(()=>document.querySelector('#cost').textContent.includes('$460.00'));
+ const cost=await page.locator('#cost').innerText();
+ assert.match(cost,/Material, 260 lb/);assert.match(cost,/Shop labor, 2\.0 hours/);
+ assert.match(cost,/\$1\.77 per lb/);assert.doesNotMatch(cost,/unavailable|Infinity|NaN|∞/);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: shop flags negative inch member lengths',{skip:!enabled},async()=>{
+ const bytes=await shopBytes({rows:[
+  {mark:'B1',qty:1,desc:'BEAM ASSEMBLY'},
+  {mark:'N1',qty:1,desc:'W16X26',len:'-6"',grade:'A992',wt:'10',tot:'10'},
+ ]});
+ const {ctx,page,errs}=await openShop(bytes);
+ assert.match(await page.locator('#list').innerText(),/Invalid length on N1/);
+ const parts=await page.locator('#parts').innerText();
+ assert.match(parts,/N1/);assert.match(parts,/-6"/);assert.match(parts,/invalid-length/);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: shop rejects zero, conflicting and assumed-quantity weights as complete estimates',{skip:!enabled},async()=>{
+ const bytes=await shopBytes({rows:[
+  {mark:'B1',qty:1,desc:'BEAM ASSEMBLY'},
+  {mark:'Z1',qty:1,desc:'W16X26',len:"10'-0\"",grade:'A992',wt:'0',tot:'0'},
+  {mark:'C1',qty:2,desc:'W12X26',len:"8'-0\"",grade:'A992',wt:'10',tot:'25'},
+  {mark:'Q1',qty:'',desc:'W10X12',len:"6'-0\"",grade:'A992',wt:'10',tot:''},
+ ]});
+ const {ctx,page,errs}=await openShop(bytes);
+ const figsText=await figs(page);
+ assert.match(figsText,/lb known/);assert.match(figsText,/incomplete weight/);
+ const listText=await page.locator('#list').innerText();
+ assert.match(listText,/Zero weight on Z1/);assert.match(listText,/Weight conflict on C1/);assert.match(listText,/No quantity on Q1/);
+ assert.match(await page.locator('#mat').innerText(),/weight incomplete/);
+ const matRate=page.locator('#r-mat');await matRate.fill('1');await matRate.dispatchEvent('input');
+ const cost=await page.locator('#cost').innerText();
+ assert.match(cost,/Estimate incomplete/);assert.match(cost,/Material cost unavailable/);
+ assert.doesNotMatch(cost,/per lb\./);assert.doesNotMatch(cost,/Infinity|NaN|∞/);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: shop adding drawings requires renewed explicit stamp selection',{skip:!enabled},async()=>{
+ const one=await shopBytes();
+ const two=await shopBytes({rows:[
+  {mark:'B2',qty:1,desc:'COLUMN ASSEMBLY'},
+  {mark:'B2-1',qty:1,desc:'HSS6X6X1/4',len:"10'-0\"",grade:'A500',wt:'304',tot:'304'},
+ ]});
+ const {ctx,page,errs}=await openShop(one);
+ await page.selectOption('#o-st','fab');
+ assert.equal(await page.locator('#o-st').inputValue(),'fab');
+ await page.setInputFiles('#pick',{name:'shop-extra.pdf',mimeType:'application/pdf',buffer:Buffer.from(two)});
+ await page.waitForFunction(()=>document.querySelector('#list').textContent.includes('B2'),null,{timeout:20000});
+ assert.equal(await page.locator('#o-st').inputValue(),'');
+ let dl=await downloadBytes(page,'#make');
+ assert.equal(await stampCount(dl.bytes),0,'active FOR FAB selection must clear when drawings are added');
+ await page.selectOption('#o-st','fab');
+ dl=await downloadBytes(page,'#make');
+ assert.equal(await stampCount(dl.bytes),2,'renewed explicit selection stamps all active drawings');
+ assert.deepEqual(errs,[]);await ctx.close();
+});
