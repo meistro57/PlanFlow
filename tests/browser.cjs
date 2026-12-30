@@ -22,6 +22,7 @@ after(async()=>{await browser?.close();await new Promise(r=>server?.close(r)||r(
 const line=(p,x=200,y=350,L=360)=>{const g=12,s=(L-3*g)/4;for(let i=0;i<4;i++)p.drawLine({start:{x:x+i*(s+g),y},end:{x:x+i*(s+g)+s,y},thickness:2,color:pdfLib.rgb(0,0,0)})};
 async function makePdf(draw){const d=await pdfLib.PDFDocument.create();const p=d.addPage([1000,800]);const font=await d.embedFont(pdfLib.StandardFonts.Helvetica);const put=(t,x,y,s=12)=>p.drawText(t,{x,y,size:s,font});
  put('S1.0',850,45,24);put('FRAMING PLAN',100,720,22);put('SCALE: 1/4" = 1\'-0"',100,100,12);draw(p,put);return d.save()}
+async function makePages(draws){const d=await pdfLib.PDFDocument.create();const font=await d.embedFont(pdfLib.StandardFonts.Helvetica);for(const draw of draws){const p=d.addPage([1000,800]);const put=(t,x,y,s=12,o={})=>p.drawText(t,{x,y,size:s,font,...o});draw(p,put)}return d.save()}
 async function openPdf(bytes){
  const ctx=await browser.newContext({acceptDownloads:true});const page=await ctx.newPage(),errs=[];
  page.on('pageerror',e=>errs.push(e.message));
@@ -93,11 +94,22 @@ test('browser: TYP note is queued and stays at one piece',{skip:!enabled},async(
  assert.match(await figs(page),/520 lb/);
  assert.deepEqual(errs,[]);await ctx.close();
 });
-test('browser: repeated explicit callouts are ambiguous and not multiplied',{skip:!enabled},async()=>{
+test('browser: distinct identical-length explicit callouts sum independently',{skip:!enabled},async()=>{
  const bytes=await makePdf((p,put)=>{put('(4) W16X26',260,370,14);put('(4) W16X26',260,320,14);line(p,200,350);line(p,200,300)});
  const {ctx,page,errs}=await openPdf(bytes);
- await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('1,040 lb'));
- assert.match(await figs(page),/1,040 lb/);
+ await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('4,160 lb'));
+ assert.match(await figs(page),/4,160 lb/);
+ assert.match(await page.locator('#rows').innerText(),/Qty ×8, verify/);
+ assert.equal(await page.locator('#rows input[data-f="q"]').first().inputValue(),'8');
+ await gotoView(page,'verify');
+ const ck=await page.locator('#cks').innerText();
+ assert.match(ck,/W16X26: explicit quantities 4 \+ 4 = 8/);assert.match(ck,/Confirm they apply to each member line/);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: repeated callouts without geometry stay ambiguous',{skip:!enabled},async()=>{
+ const bytes=await makePdf((p,put)=>{put('(4) W16X26',260,420,14);put('(4) W16X26',260,360,14)});
+ const {ctx,page,errs}=await openPdf(bytes);
+ await page.waitForFunction(()=>document.querySelector('#rows').textContent.includes('W16X26'));
  assert.match(await page.locator('#rows').innerText(),/Qty ambiguous, verify/);
  assert.equal(await page.locator('#rows input[data-f="q"]').first().inputValue(),'2');
  await gotoView(page,'verify');
@@ -122,15 +134,26 @@ test('browser: unsupported sections keep rows and the source-linked audit stays 
  const ck=await page.locator('#cks').innerText();
  assert.match(ck,/L4X4X1\/4 has no weight in the shape table/);assert.match(ck,/2L4X4X1\/4 has no weight in the shape table/);
  assert.match(ck,/Suspected steel callout: M6X4\.4/);assert.match(ck,/Suspected steel callout: HSS6X6X/);
+ const open0=+(await page.locator('#nv').innerText()).match(/\((\d+)\)/)[1];
+ await page.locator('#cks .ck').filter({hasText:'L4X4X1/4 has no weight in the shape table'}).first().locator('[data-ok]').click();
+ await page.waitForFunction(n=>{const m=document.querySelector('#nv').textContent.match(/\((\d+)\)/);return m&&+m[1]===n-1},open0);
  await gotoView(page,'callouts');
  const au=await page.locator('#audList').innerText();
- assert.match(au,/missing-weight/);assert.match(au,/unrecognized/);assert.match(au,/partial/);assert.match(au,/M6X4\.4/);assert.match(au,/HSS6X6X/);
+ assert.match(au,/finding: missing-weight/);assert.match(au,/finding: unrecognized/);assert.match(au,/finding: partial/);assert.match(au,/M6X4\.4/);assert.match(au,/HSS6X6X/);
+ const lrow=await page.locator('#audList .occ').filter({hasText:'L4X4X1/4'}).first().innerText();
+ assert.match(lrow,/finding: missing-weight/);assert.match(lrow,/review: verified/);
+ const mrow=await page.locator('#audList .occ').filter({hasText:'M6X4.4'}).first().innerText();
+ assert.match(mrow,/finding: unrecognized/);assert.match(mrow,/review: open/);
  let dl=await download(page,'#audExp');assert.equal(dl.name,'planflow-audit.csv');
- let rows=csv(dl.text),h=rows[0],iR=h.indexOf('Reason'),iSize=h.indexOf('Size'),iText=h.indexOf('Text'),iX=h.indexOf('X'),iY=h.indexOf('Y');
+ let rows=csv(dl.text),h=rows[0],iR=h.indexOf('Reason'),iSize=h.indexOf('Size'),iText=h.indexOf('Text'),iX=h.indexOf('X'),iY=h.indexOf('Y'),iSt=h.indexOf('Review status');
+ assert.ok(iSt>=0);
  const find=(reason,size)=>rows.find(r=>r[iR]===reason&&r[iSize]===size);
  for(const [reason,size] of [['missing-weight','L4X4X1/4'],['missing-weight','2L4X4X1/4'],['unrecognized','M6X4.4'],['partial','HSS6X6X']]){
   const r=find(reason,size);assert.ok(r,reason+' '+size);assert.equal(r[h.indexOf('Sheet')],'S1.0');assert.ok(+r[iX]>0&&+r[iY]>0);
  }
+ assert.equal(find('missing-weight','L4X4X1/4')[iSt],'verified');
+ assert.equal(find('missing-weight','2L4X4X1/4')[iSt],'open');
+ assert.equal(find('unrecognized','M6X4.4')[iSt],'open');
  assert.equal(find('missing-weight','HSS6.625X.280'),undefined);
  assert.equal(find('missing-weight','PIPE 6 STD'),undefined);
  await gotoView(page,'list');
@@ -139,5 +162,118 @@ test('browser: unsupported sections keep rows and the source-linked audit stays 
  assert.equal(r2[h.indexOf('Qty')],'1');assert.equal(r2[h.indexOf('Components')],'2');assert.equal(r2[h.indexOf('Weight (lb)')],'');
  const rh=rows.find(r=>r[h.indexOf('Size')]==='HSS6.625X.280');assert.ok(rh);assert.ok(+rh[h.indexOf('Lb/ft')]>0);assert.ok(+rh[h.indexOf('Weight (lb)')]>0);
  const rp=rows.find(r=>r[h.indexOf('Size')]==='PIPE 6 STD');assert.ok(rp);assert.ok(+rp[h.indexOf('Lb/ft')]>0);assert.ok(+rp[h.indexOf('Weight (lb)')]>0);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: legacy row edit keys migrate to stable page identity',{skip:!enabled},async()=>{
+ const bytes=await makePdf((p,put)=>{put('(4) W16X26',260,370,14);line(p)});
+ const {ctx,page,errs}=await openPdf(bytes);
+ await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('2,080 lb'));
+ await gotoView(page,'list');
+ const q=page.locator('#rows input[data-f="q"]').first();
+ await q.fill('5');await q.dispatchEvent('input');
+ await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('2,600 lb'));
+ await page.evaluate(()=>{
+  for(const k of Object.keys(localStorage)){if(!k.startsWith('takeoff:'))continue;const o=JSON.parse(localStorage.getItem(k));const nk=Object.keys(o).find(x=>x.startsWith('S|1|'));if(!nk)continue;const old=nk.replace(/^S\|1\|/,'S|S1.0|');o[old]=o[nk];delete o[nk];localStorage.setItem(k,JSON.stringify(o))}
+ });
+ await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#file').textContent.includes('fixture.pdf')&&!document.querySelector('#figs').hidden,null,{timeout:20000});
+ await gotoView(page,'list');
+ assert.equal(await page.locator('#rows input[data-f="q"]').first().inputValue(),'5');
+ assert.match(await figs(page),/2,600 lb/);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: unrecognized-only sheet opens verification and audit status updates',{skip:!enabled},async()=>{
+ const bytes=await makePdf((p,put)=>{put('M6X4.4',200,400,14)});
+ const {ctx,page,errs}=await openPdf(bytes);
+ await page.waitForFunction(()=>document.querySelector('#nv').textContent.includes('(1)'));
+ assert.match(await page.locator('#msg').innerText(),/Read fixture\.pdf/);
+ assert.doesNotMatch(await page.locator('#msg').innerText(),/Cannot read/);
+ await gotoView(page,'verify');
+ assert.match(await page.locator('#cks').innerText(),/Suspected steel callout: M6X4\.4/);
+ await gotoView(page,'callouts');
+ let au=await page.locator('#audList').innerText();assert.match(au,/finding: unrecognized/);assert.match(au,/review: open/);
+ await gotoView(page,'verify');
+ await page.click('#cks [data-ok]');
+ await page.waitForFunction(()=>/\(0\)/.test(document.querySelector('#nv').textContent));
+ await gotoView(page,'callouts');
+ au=await page.locator('#audList').innerText();assert.match(au,/finding: unrecognized/);assert.match(au,/review: verified/);
+ const dl=await download(page,'#audExp'),rows=csv(dl.text),h=rows[0];
+ const r=rows.find(x=>x[h.indexOf('Reason')]==='unrecognized');assert.ok(r);assert.equal(r[h.indexOf('Review status')],'verified');
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: editing a verified quantity reopens verification',{skip:!enabled},async()=>{
+ const bytes=await makePdf((p,put)=>{put('(4) W16X26',260,370,14);line(p)});
+ const {ctx,page,errs}=await openPdf(bytes);
+ await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('2,080 lb'));
+ await gotoView(page,'verify');
+ await page.click('#cks [data-ok]');
+ await page.waitForFunction(()=>/\(0\)/.test(document.querySelector('#nv').textContent));
+ await gotoView(page,'list');
+ const q=page.locator('#rows input[data-f="q"]').first();
+ await q.fill('5');await q.dispatchEvent('input');
+ await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('2,600 lb'));
+ await page.waitForFunction(()=>/\(1\)/.test(document.querySelector('#nv').textContent));
+ assert.match(await page.locator('#rows').innerText(),/Qty ×4, verify/);
+ await gotoView(page,'verify');
+ assert.match(await page.locator('#cks').innerText(),/W16X26: explicit quantity 4/);
+ await page.click('#cks [data-ok]');
+ await page.waitForFunction(()=>/\(0\)/.test(document.querySelector('#nv').textContent));
+ await gotoView(page,'callouts');
+ await page.click('#coList [data-st="verified"]');
+ await page.waitForFunction(()=>document.querySelector('#coList [data-st="verified"]').classList.contains('on'));
+ const cq=page.locator('#coList input.qty');
+ await cq.fill('2');await cq.dispatchEvent('input');
+ await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('1,040 lb'));
+ await page.waitForFunction(()=>/\(1\)/.test(document.querySelector('#nv').textContent));
+ assert.ok(!(await page.locator('#coList [data-st="verified"]').getAttribute('class')||'').includes('on'));
+ await gotoView(page,'verify');
+ assert.match(await page.locator('#cks').innerText(),/W16X26: explicit quantity/);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: duplicate sheet import is ambiguous, rename resolves and preserves edits',{skip:!enabled},async()=>{
+ const bytes=await makePages([
+  (p,put)=>{put('S1.0',850,45,24);put('1A/S2.0',300,400,16);},
+  (p,put)=>{put('S2.0',850,45,24);p.drawEllipse({x:300,y:520,xScale:16,yScale:16,borderWidth:1});put('1A',290,512,16);put('Detail A',340,512,14);put('1/4" = 1\'-0"',300,470,12);},
+  (p,put)=>{put('S2.0',850,45,24);put('FOUNDATION PLAN',100,720,22);put('SCALE: 1/4" = 1\'-0"',100,100,12);put('W16X26',260,370,14);line(p)},
+ ]);
+ const {ctx,page,errs}=await openPdf(bytes);
+ await page.waitForFunction(()=>document.querySelector('#rows').textContent.includes('W16X26'));
+ assert.match(await page.locator('#nv').innerText(),/\(1\)/);
+ await gotoView(page,'verify');
+ const ck=await page.locator('#cks').innerText();
+ assert.match(ck,/Points to 1A\/S2\.0, but more than one target matches/);assert.match(ck,/S2\.0 \(page 3\)/);
+ await gotoView(page,'markup');
+ const refs=await page.locator('#ref').innerText();assert.match(refs,/S2\.0 \(page 3\)/);assert.match(refs,/S2\.0/);
+ assert.equal(await page.locator('#ref input.shname').evaluateAll(xs=>xs.filter(x=>x.value==='S2.0').length),2);
+ await gotoView(page,'drawing');await page.waitForTimeout(400);
+ assert.equal(await page.locator('#ov g[data-l]').count(),0);
+ await gotoView(page,'list');
+ const q=page.locator('#rows input[data-f="q"]').first();
+ assert.equal(await q.inputValue(),'1');
+ await q.fill('3');await q.dispatchEvent('input');
+ await page.waitForFunction(()=>document.querySelector('#figs').textContent.includes('1,560 lb'));
+ await gotoView(page,'markup');
+ const sh3=page.locator('#ref input.shname[data-sh="3"]');
+ assert.equal(await sh3.inputValue(),'S2.0');
+ await sh3.fill('S2.1');await sh3.dispatchEvent('change');
+ await page.waitForFunction(()=>{const m=document.querySelector('#nv').textContent.match(/\((\d+)\)/);return m&&+m[1]===0});
+ await page.waitForFunction(()=>[...document.querySelectorAll('#all option')].some(o=>o.textContent.includes('S2.1')));
+ assert.equal(await page.locator('#ref input.shname').evaluateAll(xs=>xs.filter(x=>x.value==='S2.0').length),1);
+ await gotoView(page,'list');
+ assert.equal(await page.locator('#rows input[data-f="q"]').first().inputValue(),'3');
+ assert.match(await figs(page),/1,560 lb/);
+ await gotoView(page,'markup');
+ assert.match(await page.locator('#opts').textContent(),/Links\s*1/);
+ await gotoView(page,'drawing');
+ await page.waitForFunction(()=>document.querySelector('#ov g[data-l]'));
+ const before=await page.locator('#all').inputValue();
+ await page.locator('#ov g[data-l]').click();
+ await page.waitForFunction(p=>document.querySelector('#all').value!==p,before);
+ assert.equal(await page.locator('#all').inputValue(),'2');
+ await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#file').textContent.includes('fixture.pdf')&&!document.querySelector('#figs').hidden,null,{timeout:20000});
+ await gotoView(page,'list');
+ assert.match(await page.locator('#sheets').innerText(),/S2\.1/);
+ assert.equal(await page.locator('#rows input[data-f="q"]').first().inputValue(),'3');
  assert.deepEqual(errs,[]);await ctx.close();
 });

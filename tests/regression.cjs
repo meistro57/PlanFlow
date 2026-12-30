@@ -63,7 +63,7 @@ test('detail-only callouts have zero draft quantity',async()=>{
 });
 // ---- nav / standalone view title detection (issue #1) ----
 async function navDoc(specs){const d=await pdfLib.PDFDocument.create();const font=await d.embedFont(pdfLib.StandardFonts.Helvetica);
- const put=(p,t,x,y,s=12)=>p.drawText(t,{x,y,size:s,font});
+ const put=(p,t,x,y,s=12,o={})=>p.drawText(t,{x,y,size:s,font,...o});
  for(const s of specs){const p=d.addPage([1000,800]);if(s.rotate)p.setRotation(pdfLib.degrees(s.rotate));s.draw(p,put)}
  const bytes=await d.save(),doc=await pdfjs.getDocument({data:bytes,isEvalSupported:false,verbosity:0}).promise,pages=[];
  for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);const r=await S.readPage(page,pdfjs.OPS);pages.push({...r,n,name:specs[n-1].name})}
@@ -377,6 +377,10 @@ test('quantity reconciliation does not multiply repeated callouts and keeps TYP 
  assert.equal(S.pieces({at:[{q:4}]},()=>undefined),4);
  const amb={at:[{q:4},{q:4}]},aq=S.qflags(amb,()=>undefined);
  assert.equal(aq.q,2);assert.equal(aq.amb,true);assert.equal(aq.mult,false);assert.deepEqual(aq.parsed,[4,4]);
+ const sameGeo=S.qflags({at:[{q:4,l:[0,0,10,0]},{q:4,l:[0,0,10,0]}]},()=>undefined);
+ assert.equal(sameGeo.q,2);assert.equal(sameGeo.amb,true);
+ const diffGeo=S.qflags({at:[{q:4,l:[0,0,10,0]},{q:4,l:[0,20,10,20]}]},()=>undefined);
+ assert.equal(diffGeo.q,8);assert.equal(diffGeo.amb,false);assert.equal(diffGeo.mult,true);assert.deepEqual(diffGeo.parsed,[4,4]);
  const one=S.qflags({at:[{q:4}]},()=>undefined);assert.equal(one.q,4);assert.equal(one.mult,true);
  const ig=S.qflags({at:[{q:4},{q:4}]},i=>i===0?{st:'ignored'}:undefined);assert.equal(ig.q,4);assert.equal(ig.amb,false);assert.equal(ig.mult,true);
  const typ=S.qflags({at:[{typ:1}]},()=>undefined);assert.equal(typ.q,1);assert.equal(typ.typ,true);
@@ -411,11 +415,23 @@ test('TYP note is not a quantity and stays queued for review',async()=>{
  assert.equal(qf.q,1);assert.equal(qf.typ,true);assert.equal(row.at[0].q,undefined);
  assert.ok(r.steel.audit.some(a=>a.reason==='typ-note'));
 });
-test('repeated explicit callouts are ambiguous and not multiplied',async()=>{
+test('distinct identical-length explicit callouts sum independently',async()=>{
  const r=await beamDoc((p,put)=>{put('(4) W16X26',260,370,14);put('(4) W16X26',260,320,14);beamLine(p,200,350);beamLine(p,200,300)});
+ const row=r.steel.rows.find(x=>x.size==='W16X26');assert.ok(row);assert.equal(row.at.length,2);assert.equal(row.f,20);
+ const qf=S.qflags(row,()=>undefined);assert.equal(qf.amb,false);assert.equal(qf.mult,true);assert.equal(qf.q,8);assert.equal(qf.comp,8);
+ assert.equal(WTS['W16X26']*row.f*qf.q,4160);
+ assert.ok(r.steel.audit.some(a=>a.reason==='multiplied-callout'&&/4 \+ 4/.test(a.detail)));
+});
+test('repeated callouts without distinct geometry stay ambiguous and are not multiplied',async()=>{
+ const r=await beamDoc((p,put)=>{put('(4) W16X26',260,430,14);put('(4) W16X26',260,360,14)});
  const row=r.steel.rows.find(x=>x.size==='W16X26');assert.ok(row);assert.equal(row.at.length,2);
  const qf=S.qflags(row,()=>undefined);assert.equal(qf.amb,true);assert.equal(qf.q,2);assert.equal(qf.comp,2);
  assert.ok(r.steel.audit.some(a=>a.reason==='ambiguous-quantity'));
+});
+test('duplicate callouts on one beam line are counted once',async()=>{
+ const r=await beamDoc((p,put)=>{put('(4) W16X26',240,370,14);put('(4) W16X26',380,370,14);beamLine(p)});
+ const row=r.steel.rows.find(x=>x.size==='W16X26');assert.ok(row);assert.equal(row.at.length,1);
+ const qf=S.qflags(row,()=>undefined);assert.equal(qf.q,4);assert.equal(WTS['W16X26']*row.f*qf.q,2080);
 });
 test('unsupported sections keep rows and missing weights are audited',async()=>{
  const r=await beamDoc((p,put)=>{put('L4X4X1/4',200,600,14);put('WT8X20',200,520,14);put('2L4X4X1/4',200,440,14);put('PIPE 6 STD',200,360,14);put('TS6X6X1/4',200,280,14);put('HSS6.625X.280',200,200,14)});
@@ -428,4 +444,65 @@ test('unsupported sections keep rows and missing weights are audited',async()=>{
 test('suspected unparsed steel text carries source locations in the audit',async()=>{
  const r=await beamDoc((p,put)=>{put('M6X4.4',200,600,14);put('HSS6X6X',200,500,14)});
  for(const [reason,text] of [['unrecognized','M6X4.4'],['partial','HSS6X6X']]){const a=r.steel.audit.find(x=>x.reason===reason&&x.text===text);assert.ok(a,reason);assert.equal(a.s,'S1.0');assert.ok(a.x>0&&a.y>0);assert.ok(a.page===1)}
+});
+test('a sheet with only unrecognized callouts still has a reviewable sheet entry',async()=>{
+ const r=await beamDoc((p,put)=>{put('M6X4.4',200,400,14)});
+ assert.ok(r.steel.sheets.some(s=>s.s==='S1.0'&&s.plan&&s.printed==='S1.0'&&s.uid));
+ assert.ok(r.steel.audit.some(a=>a.reason==='unrecognized'&&a.s==='S1.0'));
+});
+test('duplicate printed sheet ids keep identity and mark the target ambiguous',async()=>{
+ const result=await navDoc([
+  {name:'S1.0',draw:(p,put)=>{put(p,'S1.0',850,45,24);put(p,'1A/S2.0',300,400,16);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);circle(p,300,520,16);put(p,'1A',290,512,16);put(p,'Detail A',340,512,14);put(p,'SCALE: 1/4" = 1\'-0"',300,470,12);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);put(p,'FOUNDATION PLAN',100,720,22);}},
+ ]);
+ const ns=result.steel.nav.sheets,dups=ns.filter(s=>s.printed==='S2.0');
+ assert.equal(dups.length,2);assert.equal(dups[0].key,dups[1].key);assert.notEqual(dups[0].uid,dups[1].uid);assert.notEqual(dups[0].s,dups[1].s);
+ assert.match(dups[0].s,/S2\.0 \(page 2\)/);assert.match(dups[1].s,/S2\.0 \(page 3\)/);
+ assert.equal(new Set(ns.map(s=>s.s)).size,ns.length);
+ const l=result.steel.nav.links.find(x=>x.n==='1A'&&x.k==='S2.0');
+ assert.ok(l);assert.equal(l.bad,'amb');assert.equal(l.to,0);assert.equal(l.at,null);
+ assert.deepEqual(l.cands.map(c=>c.page).sort(),[2,3]);
+ assert.deepEqual(l.cands.map(c=>c.printed),['S2.0','S2.0']);
+});
+test('alphanumeric detail references resolve paired and slash single labels',async()=>{
+ const result=await navDoc([
+  {name:'S1.0',draw:(p,put)=>{put(p,'S1.0',850,45,24);put(p,'1A/S2.0',300,500,16);put(p,'2B',500,430,16);put(p,'S3.1',500,395,16);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);circle(p,300,520,16);put(p,'1A',290,512,16);put(p,'Detail A',340,512,14);put(p,'SCALE: 1/4" = 1\'-0"',300,470,12);}},
+  {name:'S3.1',draw:(p,put)=>{put(p,'S3.1',850,45,24);circle(p,300,520,16);put(p,'2B',290,512,16);put(p,'Detail B',340,512,14);put(p,'SCALE: 1/4" = 1\'-0"',300,470,12);}},
+ ]);
+ const a=result.steel.nav.links.find(l=>l.n==='1A'&&l.k==='S2.0');assert.ok(a);assert.equal(a.bad,'');assert.equal(a.to,2);assert.ok(a.at);
+ const b=result.steel.nav.links.find(l=>l.n==='2B'&&l.k==='S3.1');assert.ok(b);assert.equal(b.bad,'');assert.equal(b.to,3);assert.ok(b.at);
+});
+test('split and rotated alphanumeric references resolve',async()=>{
+ const result=await navDoc([
+  {name:'S1.0',draw:(p,put)=>{put(p,'S1.0',850,45,24);put(p,'1A/',200,430,16);put(p,'S2.0',255,430,16);put(p,'2B',420,430,16);put(p,'/S3.1',475,430,16);put(p,'1A',310,300,16,{rotate:pdfLib.degrees(90)});put(p,'S2.0',310,340,16,{rotate:pdfLib.degrees(90)});put(p,'2B / S3.1',700,300,16,{rotate:pdfLib.degrees(90)});}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);circle(p,300,520,16);put(p,'1A',290,512,16);put(p,'Detail A',340,512,14);put(p,'SCALE: 1/4" = 1\'-0"',300,470,12);}},
+  {name:'S3.1',draw:(p,put)=>{put(p,'S3.1',850,45,24);circle(p,300,520,16);put(p,'2B',290,512,16);put(p,'Detail B',340,512,14);put(p,'SCALE: 1/4" = 1\'-0"',300,470,12);}},
+ ]);
+ const a=result.steel.nav.links.filter(l=>l.n==='1A'&&l.k==='S2.0');assert.ok(a.length);assert.ok(a.some(l=>l.bad===''&&l.to===2&&l.at));
+ const b=result.steel.nav.links.filter(l=>l.n==='2B'&&l.k==='S3.1');assert.ok(b.length);assert.ok(b.some(l=>l.bad===''&&l.to===3));
+});
+test('duplicate alphanumeric view ids are ambiguous and queued',async()=>{
+ const result=await navDoc([
+  {name:'S1.0',draw:(p,put)=>{put(p,'S1.0',850,45,24);put(p,'1A/S2.0',300,400,16);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);
+   circle(p,300,520,16);put(p,'1A',290,512,16);put(p,'Detail A',340,512,14);put(p,'SCALE: 1/4" = 1\'-0"',300,470,12);
+   circle(p,650,520,16);put(p,'1A',640,512,16);put(p,'Detail B',690,512,14);put(p,'SCALE: 1/4" = 1\'-0"',650,470,12);}},
+ ]);
+ const l=result.steel.nav.links.find(x=>x.n==='1A'&&x.k==='S2.0');assert.ok(l);assert.equal(l.bad,'amb');assert.equal(l.to,0);assert.equal(l.cands.filter(c=>c.view==='1A').length,2);
+});
+test('grid bubbles with alphanumeric labels are not views or confident references',async()=>{
+ const result=await navDoc([
+  {name:'S1.0',draw:(p,put)=>{put(p,'S1.0',850,45,24);put(p,'2B/S2.0',300,400,16);}},
+  {name:'S2.0',draw:(p,put)=>{put(p,'S2.0',850,45,24);circle(p,80,60,12);put(p,'2B',72,54,12);put(p,'GRID',110,54,12);put(p,'GRID LINES',110,30,12);}},
+ ]);
+ const s2=result.steel.nav.sheets.find(s=>s.printed==='S2.0');assert.ok(!s2.views.some(v=>v.n==='2B'));
+ const l=result.steel.nav.links.find(x=>x.n==='2B'&&x.k==='S2.0');assert.ok(l);assert.equal(l.bad,'view');assert.equal(l.to,0);
+});
+test('missing targets outside the set prefix are still queued',async()=>{
+ const result=await navDoc([
+  {name:'S1.0',draw:(p,put)=>{put(p,'S1.0',850,45,24);put(p,'2B/Z9.9',300,400,16);put(p,'SEE SHEET Q7.7',300,360,16);}},
+ ]);
+ for(const k of ['Z9.9','Q7.7']){const l=result.steel.nav.links.find(x=>x.k===k);assert.ok(l,k);assert.equal(l.bad,'sheet');assert.equal(l.to,0)}
 });
