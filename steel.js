@@ -100,9 +100,9 @@ function deduct(t){
 }
 // rough column height between two levels; never zero or negative, says why when it cannot be worked out
 function span(lo,hi,ded){
- if(hi<=lo)return{f:null,bad:hi===lo?'upper and lower level are the same':'upper level is below lower'};
- const d=deduct(ded);if(d==null)return{f:null,bad:'cannot read the deduction'};
- return hi-lo-d>0?{f:hi-lo-d,bad:''}:{f:null,bad:'deduction is more than the height'};
+ if(hi<=lo)return{f:null,bad:hi===lo?'upper and lower level are the same':'upper level is below lower',basis:'unresolved',fabrication:false};
+ const d=deduct(ded);if(d==null)return{f:null,bad:'cannot read the deduction',basis:'unresolved',fabrication:false};
+ return hi-lo-d>0?{f:hi-lo-d,bad:'',basis:'estimated-bearing-difference',fabrication:false}:{f:null,bad:'deduction is more than the height',basis:'unresolved',fabrication:false};
 }
 // pieces on a row from its callouts: get(i) -> {st,q}. Ignored callouts count zero, a typed quantity replaces the default
 function pieces(row,get){return qflags(row,get).q}
@@ -458,23 +458,24 @@ function build(P,opts){
  const idx=drawingIndex(P),NAV=nav(P,idx);
  const explicit=l=>/\bEL(?:EV)?\.?|[+-]\d+\s*'|\bDATUM\b|\bT\s*\/\s*\w/.test(l.txt||'');
  const levels=[];for(const p of P){const pm=metaOf(p);for(const l of (p.levels||[]))levels.push({...l,sheet:pm.label,printed:pm.printed,uid:pm.uid,page:p.n??p.page,view:(p.views||[]).find(v=>l.x>=v.box[0]&&l.x<=v.box[2]&&l.y>=v.box[1]&&l.y<=v.box[3])?.title||'',conf:explicit(l)?'high':'low'})}
- // group duplicate elevations, retaining every source occurrence
- const groups=new Map();for(const l of levels){const k=Math.round(l.ft*48)/48;let g=groups.get(k);if(!g){g={ft:l.ft,type:l.type,label:l.label,datum:l.datum,occ:[]};groups.set(k,g)}g.occ.push(l);if(l.datum&&!g.datum)g.datum=l.datum;if(!g.type&&l.type)g.type=l.type}
- const levelGroups=[...groups.values()].map(g=>{const sheets=[...new Set(g.occ.map(l=>l.sheet))];return{ft:Math.round(g.ft*48)/48,type:g.type,label:g.occ.slice().sort((a,b)=>(b.label||'').length-(a.label||'').length)[0].label,datum:g.datum,n:g.occ.length,sheets,conf:sheets.length>1||g.occ.some(l=>l.conf==='high')?'high':'low',occ:g.occ}}).sort((a,b)=>a.ft-b.ft);
+ // group duplicate elevations only when datum, semantic type and local name agree
+ const lvKey=l=>Math.round(l.ft*48)/48+'|'+(l.type||'')+'|'+(l.datum||'')+'|'+clean(String(l.label||'')).toUpperCase();
+ const groups=new Map();for(const l of levels){const k=lvKey(l);let g=groups.get(k);if(!g){g={key:k,ft:l.ft,type:l.type,label:l.label,datum:l.datum,occ:[]};groups.set(k,g)}g.occ.push(l);if(l.datum&&!g.datum)g.datum=l.datum;if(!g.type&&l.type)g.type=l.type}
+ const levelGroups=[...groups.values()].map(g=>{const sheets=[...new Set(g.occ.map(l=>l.sheet))];return{key:g.key,ft:Math.round(g.ft*48)/48,type:g.type,label:g.occ.slice().sort((a,b)=>(b.label||'').length-(a.label||'').length)[0].label,datum:g.datum,n:g.occ.length,sheets,conf:sheets.length>1||g.occ.some(l=>l.conf==='high')?'high':'low',occ:g.occ}}).sort((a,b)=>a.ft-b.ft||String(a.label).localeCompare(String(b.label)));
  // stable preliminary column marks, top-to-bottom by sheet then position
  const cols=rows.filter(r=>r.kind==='col').sort((a,b)=>(a.page||0)-(b.page||0)||(a.at[0]?.y||0)-(b.at[0]?.y||0)||(a.at[0]?.x||0)-(b.at[0]?.x||0));cols.forEach((r,i)=>{r.mark='C'+(i+1)});
  // project level index (rounded value -> sheets where it appears) for cross-sheet corroboration
- const proj=new Map();for(const p of P){const pm=metaOf(p);for(const l of (p.levels||[]))if(l.type){const k=Math.round(l.ft*48)/48;let g=proj.get(k);if(!g)proj.set(k,g={ft:l.ft,type:l.type,label:l.label,sheets:new Set()});g.sheets.add(pm.label)}}
+ const proj=new Map();for(const p of P){const pm=metaOf(p);for(const l of (p.levels||[]))if(l.type){const k=Math.round(l.ft*48)/48+'|'+(l.type||'')+'|'+(l.datum||'')+'|'+clean(String(l.label||'')).toUpperCase();let g=proj.get(k);if(!g)proj.set(k,g={ft:l.ft,type:l.type,label:l.label,sheets:new Set()});g.sheets.add(pm.label)}}
  // evidence-based column height proposals: nearby elevation levels on the same sheet
  const viewBox=(p,x,y)=>{const v=(p.views||[]).find(v=>x>=v.box[0]&&x<=v.box[2]&&y>=v.box[1]&&y<=v.box[3]);return v?v.box:null};
  for(const r of rows){if(r.kind!=='col')continue;const p=P[r.page-1];if(!p||!(p.levels||[]).some(l=>l.type))continue;const pm=metaOf(p);
   const lv=p.levels.filter(l=>l.type),R=r.ref?420:240,seen=new Set(),near=[];
   for(const a of r.at){const bx=viewBox(p,a.x,a.y);
-   for(const l of lv){const k=Math.round(l.ft*48)/48;if(seen.has(k))continue;const inside=bx&&l.x>=bx[0]&&l.x<=bx[2]&&l.y>=bx[1]&&l.y<=bx[3];
+   for(const l of lv){const k=lvKey(l);if(seen.has(k))continue;const inside=bx&&l.x>=bx[0]&&l.x<=bx[2]&&l.y>=bx[1]&&l.y<=bx[3];
     if(inside||Math.hypot(l.x-a.x,l.y-a.y)<=R){seen.add(k);near.push(l)}}}
   if(near.length<2)continue;const lo=near.reduce((a,b)=>b.ft<a.ft?b:a),hi=near.reduce((a,b)=>b.ft>a.ft?b:a);if(hi.ft===lo.ft)continue;
-  const datums=[...new Set(near.map(l=>l.datum||''))],amb=near.length>2||datums.length>1,corr=f=>{const g=proj.get(Math.round(f*48)/48);return g?g.sheets.size:1};
-  r.prop={s:r.s,page:r.page,size:r.size,lower:{ft:lo.ft,type:lo.type,label:lo.label},upper:{ft:hi.ft,type:hi.type,label:hi.label},diff:Math.round((hi.ft-lo.ft)*48)/48,conf:amb?'low':near.length===2?'high':'med',amb,datums,evidence:near.map(l=>({ft:l.ft,type:l.type,label:l.label,sheet:pm.label,printed:pm.printed,uid:pm.uid,page:p.n??p.page,x:l.x,y:l.y,txt:l.txt,datum:l.datum,sub:l.sub,corr:corr(l.ft)}))}}
+  const datums=[...new Set(near.map(l=>l.datum||''))],compat=datums.every(d=>!!d===!!datums[0])&&datums.length<=1,amb=near.length>2||datums.length>1||!compat,corr=l=>{const g=proj.get(lvKey(l));return g?g.sheets.size:1};
+  r.prop={s:r.s,page:r.page,size:r.size,lower:{ft:lo.ft,type:lo.type,label:lo.label,datum:lo.datum||'',key:lvKey(lo)},upper:{ft:hi.ft,type:hi.type,label:hi.label,datum:hi.datum||'',key:lvKey(hi)},diff:Math.round((hi.ft-lo.ft)*48)/48,conf:amb?'low':near.length===2?'high':'med',amb,compatible:compat,datums,evidence:near.map(l=>({ft:l.ft,type:l.type,label:l.label,sheet:pm.label,printed:pm.printed,uid:pm.uid,page:p.n??p.page,x:l.x,y:l.y,txt:l.txt,datum:l.datum,sub:l.sub,key:lvKey(l),corr:corr(l)}))}}
  return{n,mine,text:[...text],levels,levelGroups,index:[...idx.values()],steel:{nav:NAV,marks,W:P[0]?.W,H:P[0]?.H,sheets:sheets.map(q=>({s:q.s,label:q.label,legacy:q.legacy,printed:q.printed,key:q.key,uid:q.uid,page:q.page,plan:!!q.plan,audit:!!q.audit,rep:q.rep||null,scale:q.scale})),rows,bp,audit}};
 }
 G.SteelReader={deduct,span,pieces,pieceAt,qflags,fingerprint,build,readPage,sizes,suspects,sectionKey,scaleOf,parseLen,elevations,clean,segs,shapes,runs,sheetId,skey,sheetNumber};

@@ -17,5 +17,5 @@ Nothing is uploaded. Each PDF is read and marked up inside the user's own browse
 There is no login, so anyone who can reach the address can use the page.
 Needs PDFs printed from CAD. Scans will not work.
 
-Files: index.html (the page), steel.js (reads drawings), cloud.js (writes the PDF), export.js (safe CSV and clipboard output), combine.html and shop.js (shop drawings),
+Files: index.html (the page), steel.js (reads drawings), member.js (member and datum model), cloud.js (writes the PDF), export.js (safe CSV and clipboard output), combine.html and shop.js (shop drawings),
 pdf.min.js and pdf.worker.min.js (PDF.js 3.11.174, Apache 2.0), pdf-lib.min.js (pdf-lib 1.17.1, MIT)
