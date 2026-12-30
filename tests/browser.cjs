@@ -412,3 +412,52 @@ test('browser: shop ordinary valid estimate uses confirmed weight and entered ra
  assert.match(cost,/\$1\.77 per lb/);assert.doesNotMatch(cost,/unavailable|Infinity|NaN|∞/);
  assert.deepEqual(errs,[]);await ctx.close();
 });
+test('browser: shop flags negative inch member lengths',{skip:!enabled},async()=>{
+ const bytes=await shopBytes({rows:[
+  {mark:'B1',qty:1,desc:'BEAM ASSEMBLY'},
+  {mark:'N1',qty:1,desc:'W16X26',len:'-6"',grade:'A992',wt:'10',tot:'10'},
+ ]});
+ const {ctx,page,errs}=await openShop(bytes);
+ assert.match(await page.locator('#list').innerText(),/Invalid length on N1/);
+ const parts=await page.locator('#parts').innerText();
+ assert.match(parts,/N1/);assert.match(parts,/-6"/);assert.match(parts,/invalid-length/);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: shop rejects zero, conflicting and assumed-quantity weights as complete estimates',{skip:!enabled},async()=>{
+ const bytes=await shopBytes({rows:[
+  {mark:'B1',qty:1,desc:'BEAM ASSEMBLY'},
+  {mark:'Z1',qty:1,desc:'W16X26',len:"10'-0\"",grade:'A992',wt:'0',tot:'0'},
+  {mark:'C1',qty:2,desc:'W12X26',len:"8'-0\"",grade:'A992',wt:'10',tot:'25'},
+  {mark:'Q1',qty:'',desc:'W10X12',len:"6'-0\"",grade:'A992',wt:'10',tot:''},
+ ]});
+ const {ctx,page,errs}=await openShop(bytes);
+ const figsText=await figs(page);
+ assert.match(figsText,/lb known/);assert.match(figsText,/incomplete weight/);
+ const listText=await page.locator('#list').innerText();
+ assert.match(listText,/Zero weight on Z1/);assert.match(listText,/Weight conflict on C1/);assert.match(listText,/No quantity on Q1/);
+ assert.match(await page.locator('#mat').innerText(),/weight incomplete/);
+ const matRate=page.locator('#r-mat');await matRate.fill('1');await matRate.dispatchEvent('input');
+ const cost=await page.locator('#cost').innerText();
+ assert.match(cost,/Estimate incomplete/);assert.match(cost,/Material cost unavailable/);
+ assert.doesNotMatch(cost,/per lb\./);assert.doesNotMatch(cost,/Infinity|NaN|∞/);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: shop adding drawings requires renewed explicit stamp selection',{skip:!enabled},async()=>{
+ const one=await shopBytes();
+ const two=await shopBytes({rows:[
+  {mark:'B2',qty:1,desc:'COLUMN ASSEMBLY'},
+  {mark:'B2-1',qty:1,desc:'HSS6X6X1/4',len:"10'-0\"",grade:'A500',wt:'304',tot:'304'},
+ ]});
+ const {ctx,page,errs}=await openShop(one);
+ await page.selectOption('#o-st','fab');
+ assert.equal(await page.locator('#o-st').inputValue(),'fab');
+ await page.setInputFiles('#pick',{name:'shop-extra.pdf',mimeType:'application/pdf',buffer:Buffer.from(two)});
+ await page.waitForFunction(()=>document.querySelector('#list').textContent.includes('B2'),null,{timeout:20000});
+ assert.equal(await page.locator('#o-st').inputValue(),'');
+ let dl=await downloadBytes(page,'#make');
+ assert.equal(await stampCount(dl.bytes),0,'active FOR FAB selection must clear when drawings are added');
+ await page.selectOption('#o-st','fab');
+ dl=await downloadBytes(page,'#make');
+ assert.equal(await stampCount(dl.bytes),2,'renewed explicit selection stamps all active drawings');
+ assert.deepEqual(errs,[]);await ctx.close();
+});

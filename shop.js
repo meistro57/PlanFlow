@@ -2,7 +2,7 @@
 (function(G){
 const clean=s=>(s||'').replace(/\s+/g,' ').trim();
 const blank=s=>{const t=clean(s);return !t||/^[-—–~?/#]+$/.test(t)||/^(?:n\/?a|none|tbd|tba)$/i.test(t)};
-const parseInches=t=>{t=clean(t).replace(/^-\s*/,'');if(!t)return 0;let m=/^(\d+(?:\.\d+)?)\s+(\d+)\s*\/\s*(\d+)$/.exec(t);if(m)return +m[1]+(+m[2]/+m[3]);m=/^(\d+)\s*\/\s*(\d+)$/.exec(t);if(m&&+m[2]>0)return +m[1]/+m[2];m=/^(\d+(?:\.\d+)?)$/.exec(t);if(m)return +m[1];return null};
+const parseInches=t=>{t=clean(t).replace(/[“”″]/g,'"').replace(/[‘’′]/g,"'").replace(/[–—]/g,'-');if(!t)return 0;let sign=1;if(t[0]==='-'||t[0]==='+'){sign=t[0]==='-'?-1:1;t=t.slice(1).trim();if(!t)return null}let m=/^(\d+(?:\.\d+)?)\s+(\d+)\s*\/\s*(\d+)$/.exec(t);if(m)return sign*(+m[1]+(+m[2]/+m[3]));m=/^(\d+)\s*\/\s*(\d+)$/.exec(t);if(m&&+m[2]>0)return sign*(+m[1]/+m[2]);m=/^(\d+(?:\.\d+)?)$/.exec(t);if(m)return sign*(+m[1]);return null};
 const feet=s=>{
  let t=clean(s).replace(/[“”″]/g,'"').replace(/[‘’′]/g,"'").replace(/[–—]/g,'-');
  if(!t||blank(t))return null;
@@ -26,6 +26,7 @@ function spot(W,H,T,S,rev){const z=Math.max(.7,Math.min(3,H/792)),w=288*z,h=72*z
  const free=(x,y)=>x>30*z&&y>30*z&&x+w<W-30*z&&y+h<H-30*z&&!T.some(t=>t.bb[0]<x+w+m&&t.bb[2]>x-m&&t.bb[1]<y+h+m&&t.bb[3]>y-m)&&!S.some(s=>{let a=0,b=1;const d=[s.b[0]-s.a[0],s.b[1]-s.a[1]];for(const[k,lo,hi]of[[0,x-1,x+w+1],[1,y-1,y+h+1]]){if(Math.abs(d[k])<1e-6){if(s.a[k]<lo||s.a[k]>hi)return false}else{let p=(lo-s.a[k])/d[k],q=(hi-s.a[k])/d[k];if(p>q)[p,q]=[q,p];a=Math.max(a,p);b=Math.min(b,q);if(a>b)return false}}return true});
  const px=rev?rev.x0+14*z:W-407*z,py=rev?rev.y-18*z-h:H*.55,c=[];for(let y=36*z;y<H-h-30*z;y+=14*z)for(let x=36*z;x<W-w-30*z;x+=24*z)c.push([x,y]);c.sort((a,b)=>Math.hypot(a[0]-px,a[1]-py)-Math.hypot(b[0]-px,b[1]-py));
  const g=[[px,py],...c].find(p=>free(...p));return{x:g?g[0]:px,y:g?g[1]:py,w,h,z,ok:!!g}}
+const completePartWeight=p=>p&&p.tot!=null&&Number.isFinite(p.tot)&&p.tot>0&&!p.qtyAssumed&&!(p.flags||[]).some(f=>f==='zero-weight'||f==='weight-conflict'||f==='missing-quantity'||f==='ambiguous-quantity'||f==='missing-weight'||f==='unreadable-weight'||f==='invalid-weight');
 function makePart(o,src,rowNo){
  const raw={mark:o.mark??'',qty:o.qty??'',desc:o.desc??'',len:o.len??'',grade:o.grade??'',wt:o.wt??'',tot:o.tot??''},flags=[],qRaw=clean(o.qty||''),qN=num(qRaw);let q=qN,assumed=false;
  if(q==null){assumed=true;if(blank(qRaw))flags.push('missing-quantity');else flags.push('ambiguous-quantity');q=1}
@@ -86,12 +87,12 @@ async function readSheet(page,OPS){
  const sigs=new Map(),dups=new Map();
  for(const p of parts){const sig=[p.mark,p.desc,p.len,p.grade,p.qty,p.tot].map(x=>x??'').join('|');if(sigs.has(sig)){p.duplicate=true;p.dupOf=sigs.get(sig);if(!p.flags.includes('duplicate'))p.flags.push('duplicate');const g=dups.get(sig)||[sigs.get(sig),];g.push(p);dups.set(sig,g)}else sigs.set(sig,p)}
  const dupRows=[...dups.values()],amark=new Set(),dupAsm=new Set();for(const a of out.asm){if(a.heading&&a.mark){if(amark.has(a.mark))dupAsm.add(a.mark);amark.add(a.mark)}}
- const missingWt=parts.filter(p=>p.tot==null).length,sum=parts.reduce((a,p)=>a+(Number.isFinite(p.tot)?p.tot:0),0);
- out.sum=sum;out.parts=parts.length;out.missingWt=missingWt;
+ const missingWt=parts.filter(p=>p.tot==null).length,incompleteWt=parts.filter(p=>!completePartWeight(p)).length,sum=parts.reduce((a,p)=>a+(Number.isFinite(p.tot)?p.tot:0),0);
+ out.sum=sum;out.parts=parts.length;out.missingWt=missingWt;out.incompleteWt=incompleteWt;
  out.missingLen=parts.filter(p=>p.flags.some(f=>f==='missing-length'||f==='unreadable-length'||f==='invalid-length')).length;
  out.missingQty=parts.filter(p=>p.flags.some(f=>f==='missing-quantity'||f==='ambiguous-quantity')).length;
- out.weightsComplete=parts.length>0&&missingWt===0&&parts.every(p=>p.tot!=null&&Number.isFinite(p.tot)&&p.tot>=0);
- out.missing={wt:missingWt,len:out.missingLen,qty:out.missingQty};out.duplicates=dupRows.map(g=>g.map(p=>p.mark));
+ out.weightsComplete=parts.length>0&&incompleteWt===0;
+ out.missing={wt:missingWt,incompleteWt,len:out.missingLen,qty:out.missingQty};out.duplicates=dupRows.map(g=>g.map(p=>p.mark));
  if(!out.words)out.warn.push('No readable text. Probably a scan.');else if(!out.found)out.warn.push('No parts table found.');else if(!parts.length)out.warn.push('Parts table is empty or could not be read.');
  else{
   const mw=byFlag('missing-weight'),uw=byFlag('unreadable-weight'),iw=byFlag('invalid-weight'),zw=byFlag('zero-weight');
@@ -124,7 +125,7 @@ async function readSheet(page,OPS){
 function material(parts){const g=new Map();
  for(const p of parts){const m=/^(?:PL|PLATE|FL|FB|FLAT)\s*([\d\s\/\-]+)"?\s*x\s*([\d\s\/\-']+)"?\s*x\s*([\d\s\/\-']+)"?/i.exec(p.desc),t=m&&clean(m[1]),k=(m?`PL ${t}"`:clean(p.desc).toUpperCase())+'|'+(p.grade||'');let o=g.get(k);if(!o)g.set(k,o={size:m?`PL ${t}"`:clean(p.desc),plate:!!m,grade:p.grade||'',n:0,ft:0,sf:0,lb:0,max:0,missing:0,missingLen:0,parts:0});
   const q=Number.isFinite(+p.qty)&&+p.qty>0?+p.qty:1;o.parts++;o.n+=q;
-  if(p.tot!=null&&Number.isFinite(p.tot)&&p.tot>=0)o.lb+=p.tot;else o.missing++;
+  if(completePartWeight(p))o.lb+=p.tot;else o.missing++;
   if(m){const a=inch(m[2]+(/'/.test(m[2])?'"':'')),b=inch(m[3]+(/'/.test(m[3])?'"':''));if(a&&b&&a>0&&b>0)o.sf+=a*b/144*q;else o.missingLen++}
   else if(p.ft&&Number.isFinite(p.ft)&&p.ft>0){o.ft+=p.ft*q;o.max=Math.max(o.max,p.ft)}else o.missingLen++}
  return[...g.values()].sort((a,b)=>a.plate-b.plate||b.lb-a.lb)}

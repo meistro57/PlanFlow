@@ -33,6 +33,12 @@
 - Separate audit-only sheet visibility from structural-plan takeoff eligibility, so a detail sheet containing recognized and unrecognized steel cannot contribute quantities while its findings remain reviewable.
 - Invalidate row quantity and weight verification decisions whenever callouts are ignored or restored, preventing a verified item from resurfacing when the active occurrence set changes. Add a dedicated synthetic shop-drawing regression suite and browser coverage for these paths.
 
+### Mission 03 review hardening ([#15](https://github.com/meistro57/PlanFlow/issues/15), review of [#20](https://github.com/meistro57/PlanFlow/pull/20))
+
+- Preserve signed inch-only lengths such as `-6"` and flag negative member lengths as invalid instead of silently turning them positive.
+- Treat zero-weight parts, conflicting quantity/weight values and weights derived from assumed quantities as incomplete. Known partial totals stay separate from estimates that are genuinely complete.
+- Require a renewed explicit stamp selection whenever the active drawing set changes, including importing additional drawings in the same session, removing drawings or toggling inclusion.
+
 ### Known limitations — shop drawings
 
 - Parts-table detection is heuristic. Unsupported Advance Steel layouts (unrecognized column headings, merged or multiline headers, split table rows across pages) are reported as no parts table rather than guessed.

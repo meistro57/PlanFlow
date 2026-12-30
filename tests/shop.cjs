@@ -107,6 +107,38 @@ test('incomplete parts stay parts, preserve source values and surface review fin
  for(const rx of [/No weight on/,/Unreadable weight on/,/Invalid or negative weight on/,/Zero weight on/,/No length on/,/Unreadable length on/,/No quantity on/,/Weight conflict on/,/Duplicate part rows retained/,/Assembly A3 parts add to 20\.00 lb, but the drawing says 100\.00 lb/,/missing weight.*could not be reconciled/])assert.match(W,rx);
  assert.equal(r.warn.some(w=>/Parts add to/.test(w)),false,'incomplete totals are not reported as confirmed subtraction');
 });
+test('signed inch lengths stay negative and negative member lengths are flagged',async()=>{
+ assert.equal(SD.feet('-6"'),-0.5);
+ assert.ok(Math.abs(SD.feet('-6 1/2"')+6.5/12)<1e-9);
+ assert.ok(Math.abs(SD.feet('-3/4"')+0.75/12)<1e-9);
+ assert.equal(SD.feet("-12'-6\""),-12.5);
+ const r=await shopPdf({rows:[
+  {mark:'N1',qty:1,desc:'W16X26',len:'-6"',grade:'A992',wt:'10',tot:'10'},
+  {mark:'N2',qty:1,desc:'W12X26',len:"-12'-6\"",grade:'A992',wt:'10',tot:'10'},
+ ]});
+ const ps=r.asm.flatMap(a=>a.parts);assert.equal(ps.length,2);
+ for(const p of ps){assert.equal(p.ft,null);assert.ok(p.flags.includes('invalid-length'),p.mark)}
+ assert.match(r.warn.join(' | '),/Invalid length on N1, N2\./);
+ assert.equal(SD.material(ps).every(m=>m.missingLen>0),true);
+});
+test('zero, conflicting and assumed-quantity weights are not complete estimates',async()=>{
+ const cases=[
+  {flag:'zero-weight',name:'zero weight',row:{mark:'Z1',qty:1,desc:'W16X26',len:"10'-0\"",grade:'A992',wt:'0',tot:'0'}},
+  {flag:'weight-conflict',name:'conflicting weight',row:{mark:'C1',qty:2,desc:'W16X26',len:"10'-0\"",grade:'A992',wt:'10',tot:'25'}},
+  {flag:'missing-quantity',name:'assumed quantity',row:{mark:'Q1',qty:'',desc:'W16X26',len:"10'-0\"",grade:'A992',wt:'10',tot:''}},
+ ];
+ for(const c of cases){
+  const r=await shopPdf({rows:[c.row]}),p=r.asm[0].parts[0];
+  assert.ok(p.flags.includes(c.flag),c.name);
+  assert.equal(r.weightsComplete,false,c.name);
+  assert.ok(r.incompleteWt>=1,c.name);
+  const m=SD.material([p]);assert.equal(m[0].missing,1,c.name);assert.equal(m[0].lb,0,c.name);
+ }
+ const conflict=await shopPdf({rows:[cases[1].row]});
+ assert.equal(conflict.sum,25);assert.equal(conflict.weightsComplete,false);
+ const derived=await shopPdf({rows:[{mark:'K1',qty:2,desc:'W16X26',len:"10'-0\"",grade:'A992',wt:'10',tot:''}]});
+ assert.equal(derived.asm[0].parts[0].tot,20);assert.equal(derived.weightsComplete,true);
+});
 test('material summary exposes incomplete weight and length groups',()=>{
  const M=SD.material([
   {desc:'W16X26',grade:'A992',qty:2,ft:20,tot:1040},
