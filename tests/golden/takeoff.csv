@@ -1,0 +1,5 @@
+"Sheet","Type","Size","Qty","Components","Length","Length (ft)","Lb/ft","Weight (lb)","Qty note","Source"
+"'=S1.0","Beam","W16X26","4","4","20'-0""","20","26","2080","'=HYPERLINK(""http://x"",""click"")","'	@SUM(A1:A2) ""quoted"", line
+第二行 café"
+"S2.0","Column","HSS6X6X1/4","1","1","9'-6""","9.5","19.02","180.69","","Callout"
+"S3.0","Beam","-4'-0""","1","1","-6""","-0.5","0","0","",""

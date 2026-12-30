@@ -1,0 +1,4 @@
+"Sheet","Size","Type","Length","Qty","Components","Status","Reason","Source","Source text","Parsed qty","Qty source","Qty text","X","Y"
+"'=Sheet","W16X26","beam","20.0000","4","4","verified","'=1+1","measured","'	@SUM(A1) ""quoted"",
+label café","4","lead-paren/leading","(4)","297.5","425"
+"S2.0","HSS6X6X1/4","col","","1","1","open","","footer","-6""","1","","","-3.25","12"

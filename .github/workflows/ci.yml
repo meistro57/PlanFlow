@@ -1,0 +1,37 @@
+name: CI
+
+"on":
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node-tests:
+    name: Regression, shop and export tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run Node test suites
+        run: node --test tests/regression.cjs tests/shop.cjs tests/export.cjs
+
+  browser-tests:
+    name: Browser smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright-core@1.63.0
+          ./node_modules/.bin/playwright-core install --with-deps chromium
+      - name: Run browser smoke tests
+        run: node --test tests/browser.cjs

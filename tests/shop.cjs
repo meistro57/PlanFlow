@@ -1,5 +1,7 @@
 const assert=require('node:assert/strict');
 const test=require('node:test');
+const fs=require('node:fs');
+const path=require('node:path');
 require('../steel.js');
 const SD=(require('../shop.js'),globalThis.ShopDrawing);
 const pdfLib=require('../pdf-lib.min.js');
@@ -153,4 +155,18 @@ test('material summary exposes incomplete weight and length groups',()=>{
 test('a layout without a recognized parts table reports the limitation',async()=>{
  const r=await shopPdf({headers:[],rows:[],drawLines:false,extra:(p,put)=>{put('SHOP DRAWING',100,500,20);put('SOME NOTES',100,460,12)}});
  assert.equal(r.found,false);assert.equal(r.parts,0);assert.ok(r.warn.some(w=>/No parts table found/.test(w)));
+});
+test('representative shop drawing output matches the deterministic golden fixture',async()=>{
+ const r=await shopPdf({sheet:'A-101',rev:'A',rows:[
+  {mark:'B1',qty:1,desc:'BEAM ASSEMBLY',tot:540.4},
+  {mark:'B1-1',qty:2,desc:'PL 1/2" X 6" X 12"',len:'12"',grade:'A992',wt:'10.2',tot:'20.4'},
+  {mark:'B1-2',qty:1,desc:'W16X26',len:"20'-0\"",grade:'A992',wt:'520',tot:'520'},
+  {mark:'B2',qty:1,desc:'COLUMN ASSEMBLY',tot:324.4},
+  {mark:'B2-1',qty:1,desc:'HSS6X6X1/4',len:"10'-0\"",grade:'A500',wt:'304',tot:'304'},
+  {mark:'B2-2',qty:1,desc:'PL 3/4" X 8" X 8"',len:'8"',grade:'A36',wt:'20.4',tot:'20.4'},
+ ],total:864.8});
+ const summary={sheet:r.sheet,rev:r.rev,parts:r.parts,sum:r.sum,total:r.total,weightsComplete:r.weightsComplete,incompleteWt:r.incompleteWt,warn:r.warn,
+  assemblies:r.asm.map(a=>({mark:a.mark,qty:a.qty,desc:a.desc,total:a.total,flags:a.flags,parts:a.parts.map(p=>({mark:p.mark,qty:p.qty,desc:p.desc,len:p.len,ft:p.ft,grade:p.grade,each:p.each,tot:p.tot,flags:p.flags}))})),
+  material:SD.material(r.asm.flatMap(a=>a.parts)).map(m=>({size:m.size,plate:m.plate,grade:m.grade,n:m.n,ft:m.ft,sf:m.sf,lb:m.lb,max:m.max,missing:m.missing,missingLen:m.missingLen}))};
+ assert.deepEqual(summary,JSON.parse(fs.readFileSync(path.join(__dirname,'golden','shop-summary.json'),'utf8')));
 });

@@ -1,0 +1,130 @@
+{
+  "sheet": "A-101",
+  "rev": "A",
+  "parts": 4,
+  "sum": 864.8,
+  "total": 864.8,
+  "weightsComplete": true,
+  "incompleteWt": 0,
+  "warn": [],
+  "assemblies": [
+    {
+      "mark": "B1",
+      "qty": 1,
+      "desc": "BEAM ASSEMBLY",
+      "total": 540.4,
+      "flags": [
+        "missing-length",
+        "missing-grade"
+      ],
+      "parts": [
+        {
+          "mark": "B1-1",
+          "qty": 2,
+          "desc": "PL 1/2\" X 6\" X 12\"",
+          "len": "12\"",
+          "ft": 1,
+          "grade": "A992",
+          "each": 10.2,
+          "tot": 20.4,
+          "flags": []
+        },
+        {
+          "mark": "B1-2",
+          "qty": 1,
+          "desc": "W16X26",
+          "len": "20'-0\"",
+          "ft": 20,
+          "grade": "A992",
+          "each": 520,
+          "tot": 520,
+          "flags": []
+        }
+      ]
+    },
+    {
+      "mark": "B2",
+      "qty": 1,
+      "desc": "COLUMN ASSEMBLY",
+      "total": 324.4,
+      "flags": [
+        "missing-length",
+        "missing-grade"
+      ],
+      "parts": [
+        {
+          "mark": "B2-1",
+          "qty": 1,
+          "desc": "HSS6X6X1/4",
+          "len": "10'-0\"",
+          "ft": 10,
+          "grade": "A500",
+          "each": 304,
+          "tot": 304,
+          "flags": []
+        },
+        {
+          "mark": "B2-2",
+          "qty": 1,
+          "desc": "PL 3/4\" X 8\" X 8\"",
+          "len": "8\"",
+          "ft": 0.6666666666666666,
+          "grade": "A36",
+          "each": 20.4,
+          "tot": 20.4,
+          "flags": []
+        }
+      ]
+    }
+  ],
+  "material": [
+    {
+      "size": "W16X26",
+      "plate": false,
+      "grade": "A992",
+      "n": 1,
+      "ft": 20,
+      "sf": 0,
+      "lb": 520,
+      "max": 20,
+      "missing": 0,
+      "missingLen": 0
+    },
+    {
+      "size": "HSS6X6X1/4",
+      "plate": false,
+      "grade": "A500",
+      "n": 1,
+      "ft": 10,
+      "sf": 0,
+      "lb": 304,
+      "max": 10,
+      "missing": 0,
+      "missingLen": 0
+    },
+    {
+      "size": "PL 1/2\"",
+      "plate": true,
+      "grade": "A992",
+      "n": 2,
+      "ft": 0,
+      "sf": 1,
+      "lb": 20.4,
+      "max": 0,
+      "missing": 0,
+      "missingLen": 0
+    },
+    {
+      "size": "PL 3/4\"",
+      "plate": true,
+      "grade": "A36",
+      "n": 1,
+      "ft": 0,
+      "sf": 0.4444444444444444,
+      "lb": 20.4,
+      "max": 0,
+      "missing": 0,
+      "missingLen": 0
+    }
+  ]
+}

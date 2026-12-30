@@ -27,7 +27,7 @@ header{background:var(--red);color:#fff}header h1{font-size:clamp(30px,5vw,44px)
 <header class="band"><div class="pf-topbar">
   <div class="pf-identity"><span class="pf-mark" aria-hidden="true"></span><div class="pf-title"><h1>Plan<span class="pf-flow">Flow</span></h1><p class="tagline">Shop drawing combiner</p></div></div>
   <div class="pf-header-links" role="group" aria-label="PlanFlow project links">
-    <a class="pf-release" href="https://github.com/meistro57/PlanFlow/blob/main/CHANGELOG.md" title="Read the PlanFlow changelog" aria-label="Version 0.5.1, read changelog">v0.5.1 · Changelog ↗</a>
+    <a class="pf-release" href="https://github.com/meistro57/PlanFlow/blob/main/CHANGELOG.md" title="Read the PlanFlow changelog" aria-label="Version 0.5.2, read changelog">v0.5.2 · Changelog ↗</a>
     <a href="https://github.com/meistro57/PlanFlow/issues">Issues ↗</a>
     <a href="https://meistro57.github.io/FlowCore/">Flow family ↗</a>
   </div>
@@ -59,7 +59,7 @@ dialog{width:min(1150px,95vw);max-height:93vh;border:0;border-radius:6px;backgro
 <div class="band" style="background:var(--tint)"><div class="hd"><h2>Every part</h2><button id="cpart">Download CSV</button></div><div class="scroll"><table><thead><tr><th>Drawing</th><th>Part</th><th class="num">Qty</th><th>Description</th><th class="num">Length</th><th>Grade</th><th class="num">Weight</th></tr></thead><tbody id="parts"></tbody></table></div></div>
 </main>
 <dialog id="dlg"><div class="hd"><h2 id="dt"></h2><button id="dx">Close</button></div><canvas id="cv"></canvas></dialog>
-<script src="pdf.min.js"></script><script src="pdf-lib.min.js"></script><script src="steel.js"></script><script src="cloud.js"></script><script src="shop.js"></script>
+<script src="pdf.min.js"></script><script src="pdf-lib.min.js"></script><script src="steel.js"></script><script src="cloud.js"></script><script src="shop.js"></script><script src="export.js"></script>
 <script>{
 const $=i=>document.getElementById(i),P=window.pdfjsLib,L=window.PDFLib,SD=window.ShopDrawing;if(P)P.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),lb=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:n<1000?2:0}):'unavailable',pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`,usd=n=>Number.isFinite(n)?n.toLocaleString('en-US',{style:'currency',currency:'USD'}):'unavailable',nat=(a,b)=>a.localeCompare(b,'en',{numeric:true});
@@ -129,7 +129,7 @@ addEventListener('drop',async e=>{e.preventDefault();document.body.classList.rem
  const o=[],walk=async x=>{if(x.isFile)o.push(await new Promise((a,b)=>x.file(a,b)));else{const r=x.createReader();for(;;){const q=await new Promise((a,b)=>r.readEntries(a,b));if(!q.length)break;for(const y of q)await walk(y)}}};for(const x of it)await walk(x);add(o)});
 async function save(filename,data){if(window.claude?.use){const d=await claude.use('downloads');if(!d)throw Error('Downloads are not available here. Open this page on a computer.');await d.save({filename,data})}else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click()}}
 const fname=()=>($('o-name').value.replace(/[^\w .()-]+/g,' ').trim()||'Combined drawings');
-const csv=async(n,rows)=>{try{await save(`${fname()} ${n}.csv`,new Blob(['\ufeff'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n')],{type:'text/csv'}))}catch(e){say(e?.code==='declined'?'Download canceled.':e?.message||'The file was not saved.')}};
+const csv=async(n,rows)=>{try{await save(`${fname()} ${n}.csv`,new Blob([PlanExport.toCSV(rows)],{type:'text/csv'}))}catch(e){say(e?.code==='declined'?'Download canceled.':e?.message||'The file was not saved.')}};
 $('cmat').onclick=()=>csv('material',[['Size','Grade','Pieces','Total feet','Total length','Plate sq ft','Longest','Weight (lb)','Incomplete'],...SD.material(parts()).map(m=>[m.size,m.grade,m.n,m.ft?m.ft.toFixed(3):'',m.ft?SD.ftin(m.ft):'',m.sf?m.sf.toFixed(3):'',m.max?SD.ftin(m.max):'',m.lb.toFixed(2),[m.missing?'missing weight':'',m.missingLen?'missing length':''].filter(Boolean).join('; ')])]);
 $('cpart').onclick=()=>csv('parts',[['Drawing','Assembly','Rev','Page','Row','Part','Qty','Qty assumed','Description','Length','Length (ft)','Grade','Each (lb)','Total (lb)','Part weight text','Total weight text','Flags','Finish','File'],...parts().map(p=>[title(p.s),p.a.mark,p.s.r.rev,p.src?.page??'',p.src?.row??'',p.mark,p.qty,p.qtyAssumed?'yes':'',p.desc,p.len,p.ft?p.ft.toFixed(4):'',p.grade,p.each,p.tot,p.raw?.wt??'',p.raw?.tot??'',(p.flags||[]).join('; '),p.a.finish,p.s.f.name])]);
 // ---- output ----

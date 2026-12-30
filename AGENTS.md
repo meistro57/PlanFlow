@@ -11,12 +11,18 @@ PlanFlow is a browser-based structural steel takeoff and shop-drawing tool. It i
 | `steel.js` | Drawing parsing, section-callout recognition, measurement, sheet identity and reference resolution. Exposes `SteelReader` |
 | `cloud.js` | PDF annotation output (clouds, highlights, links, bookmarks, page labels). Exposes `VerifyClouds` |
 | `shop.js` | Advance Steel parts-table and title-block reading. Exposes `ShopDrawing` |
+| `export.js` | Shared CSV and clipboard serialization with spreadsheet formula protection. Exposes `PlanExport` |
 | `pdf.min.js` / `pdf.worker.min.js` | Vendored PDF.js 3.11.174 (Apache-2.0) |
 | `pdf-lib.min.js` | Vendored pdf-lib 1.17.1 (MIT) |
 | `planflow.css` | Shared presentation layer used by both workspaces |
-| `tests/regression.cjs` | Node test suite |
+| `tests/regression.cjs` | Structural-plan Node test suite |
+| `tests/shop.cjs` | Dedicated shop-drawing Node test suite |
+| `tests/export.cjs` | Export security and golden-output Node test suite |
+| `tests/browser.cjs` | Headless Chromium browser smoke tests |
+| `tests/golden/` | Deterministic golden fixtures |
+| `.github/workflows/ci.yml` | GitHub Actions CI for Node and browser suites |
 
-There is **no `package.json`, Makefile, or CI config**. Do not add a build system or linter unless asked.
+There is **no `package.json`, Makefile, or build system**. GitHub Actions CI runs the test suites with Node and a pinned Playwright Chromium install. Do not add a build system or linter unless asked.
 
 ## Commands
 
@@ -31,7 +37,8 @@ python3 -m http.server 8080 --bind 127.0.0.1
 Run tests (Node 18+):
 
 ```bash
-node --test tests/regression.cjs
+node --test tests/regression.cjs tests/shop.cjs tests/export.cjs
+node --test tests/browser.cjs
 ```
 
 There is no lint/typecheck command.
@@ -44,7 +51,7 @@ There is no lint/typecheck command.
 
 ### Dual-environment globals (critical gotcha)
 
-`steel.js`, `cloud.js`, and `shop.js` each use an IIFE that attaches to `window` in the browser or `globalThis` in Node:
+`steel.js`, `cloud.js`, `shop.js` and `export.js` each use an IIFE that attaches to `window` in the browser or `globalThis` in Node:
 
 ```js
 (function(G){ /* ... */ G.SteelReader = {...}; })(typeof window!=='undefined'?window:globalThis);
@@ -54,8 +61,8 @@ This is what lets `tests/regression.cjs` `require()` them in Node. **Do not use 
 
 ### Load order (matters)
 
-- `index.html` script tags: `pdf.min.js`, `steel.js`, `cloud.js`. Note: **`pdf-lib.min.js` is NOT in the script tags** — it is lazy-injected as a `<script>` tag on demand inside `make()` the first time a PDF is written.
-- `combine.html` script tags: `pdf.min.js`, `pdf-lib.min.js`, `steel.js`, `cloud.js`, `shop.js`.
+- `index.html` script tags: `pdf.min.js`, `steel.js`, `cloud.js`, `export.js`. Note: **`pdf-lib.min.js` is NOT in the script tags** — it is lazy-injected as a `<script>` tag on demand inside `make()` the first time a PDF is written.
+- `combine.html` script tags: `pdf.min.js`, `pdf-lib.min.js`, `steel.js`, `cloud.js`, `shop.js`, `export.js`.
 
 ### Structural-plan flow (`index.html`)
 

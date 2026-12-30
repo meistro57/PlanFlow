@@ -1,8 +1,8 @@
 # Changelog
 
-## v0.5.2 — unreleased corrective missions
+## v0.5.2 — corrective missions and export security
 
-### Mission 01 — quantity loss and section recognition
+### Mission 01 — quantity loss and section recognition ([#13](https://github.com/meistro57/PlanFlow/issues/13), [#17](https://github.com/meistro57/PlanFlow/pull/17))
 
 - Read explicit leading and trailing callout quantities, including `(4) W16X26`, `2-W12X26` and `W12X26 (2)`, and keep the original callout text, source location, parsed count and provenance. Dimensions, fractional thicknesses, section designators, detail references and `(TYP)` are not treated as quantities.
 - Reconcile explicit quantities against repeated callouts and measured geometry. Four W16X26 pieces at 20 ft each now yield 2,080 lb instead of 520 lb. Repeated explicit callouts and TYP notes are queued for review and are not multiplied automatically; edited and ignored occurrences stay synchronized across the steel list, callout check, verification queue, schedule and CSV exports.
@@ -38,6 +38,21 @@
 - Preserve signed inch-only lengths such as `-6"` and flag negative member lengths as invalid instead of silently turning them positive.
 - Treat zero-weight parts, conflicting quantity/weight values and weights derived from assumed quantities as incomplete. Known partial totals stay separate from estimates that are genuinely complete.
 - Require a renewed explicit stamp selection whenever the active drawing set changes, including importing additional drawings in the same session, removing drawings or toggling inclusion.
+
+### Mission 04 — export security and release readiness ([#16](https://github.com/meistro57/PlanFlow/issues/16))
+
+- Centralize CSV and spreadsheet clipboard serialization in shared `export.js` for both workspaces. Untrusted text is neutralized when a spreadsheet formula could begin with `=`, `+`, `-` or `@`, including after leading whitespace, tabs, newlines, BOM or control-character evasions.
+- Keep validated numeric values and signed elevations numeric while escaping commas, quotes, multiline values and Unicode for CSV and clipboard output. Cover takeoff, reconciliation, column schedule, recognition audit, shop materials, individual parts and clipboard exports.
+- Fix the undeclared `b` variable in `listNums()` and audit inline scripts for accidental globals.
+- Add deterministic golden fixtures for representative takeoff and shop-drawing output plus every supported export path, and add lightweight GitHub Actions CI for regression, shop, export and browser suites.
+- Synchronize displayed application metadata, README and release notes to v0.5.2 while preserving saved project and review state.
+
+### Known limitations — v0.5.2
+
+- Extraction, callout association, sheet identity and shop parts parsing remain heuristic; uncertain results stay visible for human review.
+- Spreadsheet formula protection neutralizes common formula, whitespace and control-character tricks and escapes delimiters, but spreadsheet applications vary; exported estimates and takeoffs still require review.
+- Browser smoke tests require `playwright-core` and a Chromium build; environments without them report browser tests as skipped.
+- Scanned or image-only PDFs remain unsupported; CAD-generated PDFs with selectable text are required.
 
 ### Known limitations — shop drawings
 
