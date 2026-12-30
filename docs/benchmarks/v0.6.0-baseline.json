@@ -16,7 +16,10 @@
     "elevationToleranceFt": 0.02,
     "weightToleranceLb": 1,
     "reviewRadiusPt": 120,
-    "abstentionRadiusPt": 80
+    "abstentionRadiusPt": 80,
+    "evidenceRadiusPt": 32,
+    "geometryTolerancePt": 8,
+    "locationClaimTolerancePt": 2
   },
   "aggregate": {
     "sheets": {
@@ -53,10 +56,25 @@
       "matched": 32,
       "missed": 0,
       "falsePositives": 2,
+      "kindEvaluable": 32,
+      "kindCorrect": 32,
+      "geometryEvaluable": 18,
+      "geometryPresent": 18,
+      "geometryCorrect": 16,
+      "orientationEvaluable": 18,
+      "orientationCorrect": 18,
       "sectionEvaluable": 32,
       "sectionCorrect": 32,
+      "reasonEvaluable": 0,
+      "reasonCorrect": 0,
       "quantityEvaluable": 32,
       "quantityCorrect": 32,
+      "locationEvaluable": 0,
+      "locationCorrect": 0,
+      "locationErrorSumPt": 0,
+      "locationMaxErrorPt": 0,
+      "physicalLocationEvaluable": 0,
+      "physicalLocationCorrect": 0,
       "lengthMeasurable": 16,
       "lengthMeasured": 16,
       "lengthWithinTolerance": 16,
@@ -69,9 +87,56 @@
       "weightMaxErrorLb": 0,
       "weightMissing": 0,
       "weightUnconfirmed": 2,
+      "e2eExpected": 32,
+      "e2eMatched": 32,
+      "e2eKindEvaluable": 32,
+      "e2eKindCorrect": 32,
+      "e2eGeometryEvaluable": 18,
+      "e2eGeometryCorrect": 16,
+      "e2eOrientationEvaluable": 18,
+      "e2eOrientationCorrect": 18,
+      "e2eSectionEvaluable": 32,
+      "e2eSectionCorrect": 32,
+      "e2eReasonEvaluable": 0,
+      "e2eReasonCorrect": 0,
+      "e2eQuantityEvaluable": 32,
+      "e2eQuantityCorrect": 32,
+      "e2eLocationEvaluable": 0,
+      "e2eLocationCorrect": 0,
+      "e2ePhysicalLocationEvaluable": 0,
+      "e2ePhysicalLocationCorrect": 0,
+      "e2eLengthMeasurable": 16,
+      "e2eLengthMeasured": 16,
+      "e2eLengthWithinTolerance": 16,
+      "e2eWeightKnownExpected": 14,
+      "e2eWeightPredicted": 14,
+      "e2eWeightWithinTolerance": 14,
+      "e2eWeightMissing": 0,
+      "e2eWeightUnconfirmed": 2,
       "precision": 0.941176,
       "recall": 1,
       "f1": 0.969697,
+      "kind": {
+        "evaluable": 32,
+        "correct": 32,
+        "accuracy": 1
+      },
+      "geometry": {
+        "evaluable": 18,
+        "present": 18,
+        "correct": 16,
+        "accuracy": 0.888889,
+        "lineAssociation": {
+          "evaluable": 18,
+          "correct": 16,
+          "accuracy": 0.888889
+        }
+      },
+      "orientation": {
+        "evaluable": 18,
+        "correct": 18,
+        "accuracy": 1
+      },
       "section": {
         "evaluable": 32,
         "correct": 32,
@@ -98,8 +163,59 @@
         "missing": 0,
         "unconfirmed": 2,
         "accuracy": 1,
+        "completeness": 1,
         "meanAbsErrorLb": 0,
         "maxAbsErrorLb": 0
+      },
+      "endToEnd": {
+        "expected": 32,
+        "matched": 32,
+        "kind": {
+          "evaluable": 32,
+          "correct": 32,
+          "accuracy": 1
+        },
+        "geometry": {
+          "evaluable": 18,
+          "correct": 16,
+          "accuracy": 0.888889,
+          "lineAssociation": {
+            "evaluable": 18,
+            "correct": 16,
+            "accuracy": 0.888889
+          }
+        },
+        "orientation": {
+          "evaluable": 18,
+          "correct": 18,
+          "accuracy": 1
+        },
+        "section": {
+          "evaluable": 32,
+          "correct": 32,
+          "accuracy": 1
+        },
+        "quantity": {
+          "evaluable": 32,
+          "correct": 32,
+          "accuracy": 1
+        },
+        "length": {
+          "measurable": 16,
+          "measured": 16,
+          "coverage": 1,
+          "withinTolerance": 16,
+          "accuracy": 1
+        },
+        "weight": {
+          "knownExpected": 14,
+          "predicted": 14,
+          "withinTolerance": 14,
+          "missing": 0,
+          "unconfirmed": 2,
+          "completeness": 1,
+          "accuracy": 1
+        }
       }
     },
     "quantityGroups": {
@@ -108,10 +224,25 @@
       "matched": 14,
       "missed": 0,
       "falsePositives": 4,
+      "kindEvaluable": 14,
+      "kindCorrect": 14,
+      "geometryEvaluable": 0,
+      "geometryPresent": 0,
+      "geometryCorrect": 0,
+      "orientationEvaluable": 0,
+      "orientationCorrect": 0,
       "sectionEvaluable": 12,
       "sectionCorrect": 12,
+      "reasonEvaluable": 14,
+      "reasonCorrect": 14,
       "quantityEvaluable": 12,
       "quantityCorrect": 12,
+      "locationEvaluable": 14,
+      "locationCorrect": 14,
+      "locationErrorSumPt": 2.1485283110930187,
+      "locationMaxErrorPt": 0.3736308338454073,
+      "physicalLocationEvaluable": 14,
+      "physicalLocationCorrect": 14,
       "lengthMeasurable": 8,
       "lengthMeasured": 8,
       "lengthWithinTolerance": 8,
@@ -124,12 +255,76 @@
       "weightMaxErrorLb": 0,
       "weightMissing": 0,
       "weightUnconfirmed": 0,
+      "e2eExpected": 14,
+      "e2eMatched": 14,
+      "e2eKindEvaluable": 14,
+      "e2eKindCorrect": 14,
+      "e2eGeometryEvaluable": 0,
+      "e2eGeometryCorrect": 0,
+      "e2eOrientationEvaluable": 0,
+      "e2eOrientationCorrect": 0,
+      "e2eSectionEvaluable": 12,
+      "e2eSectionCorrect": 12,
+      "e2eReasonEvaluable": 14,
+      "e2eReasonCorrect": 14,
+      "e2eQuantityEvaluable": 12,
+      "e2eQuantityCorrect": 12,
+      "e2eLocationEvaluable": 14,
+      "e2eLocationCorrect": 14,
+      "e2ePhysicalLocationEvaluable": 14,
+      "e2ePhysicalLocationCorrect": 14,
+      "e2eLengthMeasurable": 8,
+      "e2eLengthMeasured": 8,
+      "e2eLengthWithinTolerance": 8,
+      "e2eWeightKnownExpected": 6,
+      "e2eWeightPredicted": 6,
+      "e2eWeightWithinTolerance": 6,
+      "e2eWeightMissing": 0,
+      "e2eWeightUnconfirmed": 0,
       "precision": 0.777778,
       "recall": 1,
       "f1": 0.875,
+      "kind": {
+        "evaluable": 14,
+        "correct": 14,
+        "accuracy": 1
+      },
+      "geometry": {
+        "evaluable": 0,
+        "present": 0,
+        "correct": 0,
+        "accuracy": null,
+        "lineAssociation": {
+          "evaluable": 0,
+          "correct": 0,
+          "accuracy": null
+        }
+      },
+      "orientation": {
+        "evaluable": 0,
+        "correct": 0,
+        "accuracy": null
+      },
       "section": {
         "evaluable": 12,
         "correct": 12,
+        "accuracy": 1
+      },
+      "reason": {
+        "evaluable": 14,
+        "correct": 14,
+        "accuracy": 1
+      },
+      "location": {
+        "evaluable": 14,
+        "correct": 14,
+        "accuracy": 1,
+        "meanAbsErrorPt": 0.153466,
+        "maxAbsErrorPt": 0.373631
+      },
+      "physicalLocation": {
+        "evaluable": 14,
+        "correct": 14,
         "accuracy": 1
       },
       "quantity": {
@@ -153,8 +348,74 @@
         "missing": 0,
         "unconfirmed": 0,
         "accuracy": 1,
+        "completeness": 1,
         "meanAbsErrorLb": 0,
         "maxAbsErrorLb": 0
+      },
+      "endToEnd": {
+        "expected": 14,
+        "matched": 14,
+        "kind": {
+          "evaluable": 14,
+          "correct": 14,
+          "accuracy": 1
+        },
+        "geometry": {
+          "evaluable": 0,
+          "correct": 0,
+          "accuracy": null,
+          "lineAssociation": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          }
+        },
+        "orientation": {
+          "evaluable": 0,
+          "correct": 0,
+          "accuracy": null
+        },
+        "section": {
+          "evaluable": 12,
+          "correct": 12,
+          "accuracy": 1
+        },
+        "quantity": {
+          "evaluable": 12,
+          "correct": 12,
+          "accuracy": 1
+        },
+        "length": {
+          "measurable": 8,
+          "measured": 8,
+          "coverage": 1,
+          "withinTolerance": 8,
+          "accuracy": 1
+        },
+        "weight": {
+          "knownExpected": 6,
+          "predicted": 6,
+          "withinTolerance": 6,
+          "missing": 0,
+          "unconfirmed": 0,
+          "completeness": 1,
+          "accuracy": 1
+        },
+        "reason": {
+          "evaluable": 14,
+          "correct": 14,
+          "accuracy": 1
+        },
+        "location": {
+          "evaluable": 14,
+          "correct": 14,
+          "accuracy": 1
+        },
+        "physicalLocation": {
+          "evaluable": 14,
+          "correct": 14,
+          "accuracy": 1
+        }
       }
     },
     "levels": {
@@ -175,10 +436,14 @@
       "matched": 16,
       "missed": 0,
       "falsePositives": 8,
+      "unresolvedExpected": 10,
       "badCorrect": 16,
       "targetCorrect": 16,
       "correct": 16,
-      "accuracy": 1
+      "targetExposed": 0,
+      "accuracy": 1,
+      "precision": 0.666667,
+      "recall": 1
     },
     "review": {
       "expected": 50,
@@ -193,7 +458,20 @@
       "wrongUnflagged": 2,
       "falsePositiveUnflagged": 0,
       "omissionsUnflagged": 0,
-      "total": 2
+      "byArea": {
+        "members": {
+          "wrongUnflagged": 2,
+          "falsePositiveUnflagged": 0,
+          "omissionsUnflagged": 0
+        },
+        "quantityGroups": {
+          "wrongUnflagged": 0,
+          "falsePositiveUnflagged": 0,
+          "omissionsUnflagged": 0
+        }
+      },
+      "total": 2,
+      "scope": "matched incorrect entities, false-positive predictions and missed expected entities over members and quantity groups; a result is cleared only by a review signal of the relevant finding kind attributed to the same member/group/occurrence or within evidenceRadiusPt of its evidence"
     },
     "abstentions": {
       "expected": 20,
@@ -207,7 +485,10 @@
       "elevationToleranceFt": 0.02,
       "weightToleranceLb": 1,
       "reviewRadiusPt": 120,
-      "abstentionRadiusPt": 80
+      "abstentionRadiusPt": 80,
+      "evidenceRadiusPt": 32,
+      "geometryTolerancePt": 8,
+      "locationClaimTolerancePt": 2
     }
   },
   "fixtures": [
@@ -223,7 +504,10 @@
           "elevationToleranceFt": 0.02,
           "weightToleranceLb": 1,
           "reviewRadiusPt": 120,
-          "abstentionRadiusPt": 80
+          "abstentionRadiusPt": 80,
+          "evidenceRadiusPt": 32,
+          "geometryTolerancePt": 8,
+          "locationClaimTolerancePt": 2
         },
         "sheets": {
           "expected": 2,
@@ -259,10 +543,25 @@
           "matched": 6,
           "missed": 0,
           "falsePositives": 0,
+          "kindEvaluable": 6,
+          "kindCorrect": 6,
+          "geometryEvaluable": 3,
+          "geometryPresent": 3,
+          "geometryCorrect": 3,
+          "orientationEvaluable": 3,
+          "orientationCorrect": 3,
           "sectionEvaluable": 6,
           "sectionCorrect": 6,
+          "reasonEvaluable": 0,
+          "reasonCorrect": 0,
           "quantityEvaluable": 6,
           "quantityCorrect": 6,
+          "locationEvaluable": 0,
+          "locationCorrect": 0,
+          "locationErrorSumPt": 0,
+          "locationMaxErrorPt": 0,
+          "physicalLocationEvaluable": 0,
+          "physicalLocationCorrect": 0,
           "lengthMeasurable": 3,
           "lengthMeasured": 3,
           "lengthWithinTolerance": 3,
@@ -275,9 +574,56 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 0,
+          "e2eExpected": 6,
+          "e2eMatched": 6,
+          "e2eKindEvaluable": 6,
+          "e2eKindCorrect": 6,
+          "e2eGeometryEvaluable": 3,
+          "e2eGeometryCorrect": 3,
+          "e2eOrientationEvaluable": 3,
+          "e2eOrientationCorrect": 3,
+          "e2eSectionEvaluable": 6,
+          "e2eSectionCorrect": 6,
+          "e2eReasonEvaluable": 0,
+          "e2eReasonCorrect": 0,
+          "e2eQuantityEvaluable": 6,
+          "e2eQuantityCorrect": 6,
+          "e2eLocationEvaluable": 0,
+          "e2eLocationCorrect": 0,
+          "e2ePhysicalLocationEvaluable": 0,
+          "e2ePhysicalLocationCorrect": 0,
+          "e2eLengthMeasurable": 3,
+          "e2eLengthMeasured": 3,
+          "e2eLengthWithinTolerance": 3,
+          "e2eWeightKnownExpected": 3,
+          "e2eWeightPredicted": 3,
+          "e2eWeightWithinTolerance": 3,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 0,
           "precision": 1,
           "recall": 1,
           "f1": 1,
+          "kind": {
+            "evaluable": 6,
+            "correct": 6,
+            "accuracy": 1
+          },
+          "geometry": {
+            "evaluable": 3,
+            "present": 3,
+            "correct": 3,
+            "accuracy": 1,
+            "lineAssociation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            }
+          },
+          "orientation": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1
+          },
           "section": {
             "evaluable": 6,
             "correct": 6,
@@ -304,8 +650,59 @@
             "missing": 0,
             "unconfirmed": 0,
             "accuracy": 1,
+            "completeness": 1,
             "meanAbsErrorLb": 0,
             "maxAbsErrorLb": 0
+          },
+          "endToEnd": {
+            "expected": 6,
+            "matched": 6,
+            "kind": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "geometry": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1,
+              "lineAssociation": {
+                "evaluable": 3,
+                "correct": 3,
+                "accuracy": 1
+              }
+            },
+            "orientation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "section": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "quantity": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "length": {
+              "measurable": 3,
+              "measured": 3,
+              "coverage": 1,
+              "withinTolerance": 3,
+              "accuracy": 1
+            },
+            "weight": {
+              "knownExpected": 3,
+              "predicted": 3,
+              "withinTolerance": 3,
+              "missing": 0,
+              "unconfirmed": 0,
+              "completeness": 1,
+              "accuracy": 1
+            }
           }
         },
         "quantityGroups": {
@@ -314,10 +711,25 @@
           "matched": 0,
           "missed": 0,
           "falsePositives": 0,
+          "kindEvaluable": 0,
+          "kindCorrect": 0,
+          "geometryEvaluable": 0,
+          "geometryPresent": 0,
+          "geometryCorrect": 0,
+          "orientationEvaluable": 0,
+          "orientationCorrect": 0,
           "sectionEvaluable": 0,
           "sectionCorrect": 0,
+          "reasonEvaluable": 0,
+          "reasonCorrect": 0,
           "quantityEvaluable": 0,
           "quantityCorrect": 0,
+          "locationEvaluable": 0,
+          "locationCorrect": 0,
+          "locationErrorSumPt": 0,
+          "locationMaxErrorPt": 0,
+          "physicalLocationEvaluable": 0,
+          "physicalLocationCorrect": 0,
           "lengthMeasurable": 0,
           "lengthMeasured": 0,
           "lengthWithinTolerance": 0,
@@ -330,10 +742,74 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 0,
+          "e2eExpected": 0,
+          "e2eMatched": 0,
+          "e2eKindEvaluable": 0,
+          "e2eKindCorrect": 0,
+          "e2eGeometryEvaluable": 0,
+          "e2eGeometryCorrect": 0,
+          "e2eOrientationEvaluable": 0,
+          "e2eOrientationCorrect": 0,
+          "e2eSectionEvaluable": 0,
+          "e2eSectionCorrect": 0,
+          "e2eReasonEvaluable": 0,
+          "e2eReasonCorrect": 0,
+          "e2eQuantityEvaluable": 0,
+          "e2eQuantityCorrect": 0,
+          "e2eLocationEvaluable": 0,
+          "e2eLocationCorrect": 0,
+          "e2ePhysicalLocationEvaluable": 0,
+          "e2ePhysicalLocationCorrect": 0,
+          "e2eLengthMeasurable": 0,
+          "e2eLengthMeasured": 0,
+          "e2eLengthWithinTolerance": 0,
+          "e2eWeightKnownExpected": 0,
+          "e2eWeightPredicted": 0,
+          "e2eWeightWithinTolerance": 0,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 0,
           "precision": null,
           "recall": null,
           "f1": null,
+          "kind": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "geometry": {
+            "evaluable": 0,
+            "present": 0,
+            "correct": 0,
+            "accuracy": null,
+            "lineAssociation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            }
+          },
+          "orientation": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
           "section": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "reason": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "location": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null,
+            "meanAbsErrorPt": null,
+            "maxAbsErrorPt": null
+          },
+          "physicalLocation": {
             "evaluable": 0,
             "correct": 0,
             "accuracy": null
@@ -350,7 +826,7 @@
             "withinTolerance": 0,
             "accuracy": null,
             "meanAbsErrorFt": null,
-            "maxAbsErrorFt": 0
+            "maxAbsErrorFt": null
           },
           "weight": {
             "knownExpected": 0,
@@ -359,8 +835,74 @@
             "missing": 0,
             "unconfirmed": 0,
             "accuracy": null,
+            "completeness": null,
             "meanAbsErrorLb": null,
-            "maxAbsErrorLb": 0
+            "maxAbsErrorLb": null
+          },
+          "endToEnd": {
+            "expected": 0,
+            "matched": 0,
+            "kind": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "geometry": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null,
+              "lineAssociation": {
+                "evaluable": 0,
+                "correct": 0,
+                "accuracy": null
+              }
+            },
+            "orientation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "section": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "quantity": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "length": {
+              "measurable": 0,
+              "measured": 0,
+              "coverage": null,
+              "withinTolerance": 0,
+              "accuracy": null
+            },
+            "weight": {
+              "knownExpected": 0,
+              "predicted": 0,
+              "withinTolerance": 0,
+              "missing": 0,
+              "unconfirmed": 0,
+              "completeness": null,
+              "accuracy": null
+            },
+            "reason": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "location": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "physicalLocation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            }
           }
         },
         "levels": {
@@ -381,10 +923,14 @@
           "matched": 1,
           "missed": 0,
           "falsePositives": 2,
+          "unresolvedExpected": 0,
           "badCorrect": 1,
           "targetCorrect": 1,
           "correct": 1,
-          "accuracy": 1
+          "targetExposed": 0,
+          "accuracy": 1,
+          "precision": 0.333333,
+          "recall": 1
         },
         "review": {
           "expected": 3,
@@ -399,7 +945,20 @@
           "wrongUnflagged": 0,
           "falsePositiveUnflagged": 0,
           "omissionsUnflagged": 0,
-          "total": 0
+          "byArea": {
+            "members": {
+              "wrongUnflagged": 0,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            },
+            "quantityGroups": {
+              "wrongUnflagged": 0,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            }
+          },
+          "total": 0,
+          "scope": "matched incorrect entities, false-positive predictions and missed expected entities over members and quantity groups; a result is cleared only by a review signal of the relevant finding kind attributed to the same member/group/occurrence or within evidenceRadiusPt of its evidence"
         },
         "abstentions": {
           "expected": 2,
@@ -502,7 +1061,10 @@
           "elevationToleranceFt": 0.02,
           "weightToleranceLb": 1,
           "reviewRadiusPt": 120,
-          "abstentionRadiusPt": 80
+          "abstentionRadiusPt": 80,
+          "evidenceRadiusPt": 32,
+          "geometryTolerancePt": 8,
+          "locationClaimTolerancePt": 2
         },
         "sheets": {
           "expected": 2,
@@ -538,10 +1100,25 @@
           "matched": 6,
           "missed": 0,
           "falsePositives": 0,
+          "kindEvaluable": 6,
+          "kindCorrect": 6,
+          "geometryEvaluable": 3,
+          "geometryPresent": 3,
+          "geometryCorrect": 3,
+          "orientationEvaluable": 3,
+          "orientationCorrect": 3,
           "sectionEvaluable": 6,
           "sectionCorrect": 6,
+          "reasonEvaluable": 0,
+          "reasonCorrect": 0,
           "quantityEvaluable": 6,
           "quantityCorrect": 6,
+          "locationEvaluable": 0,
+          "locationCorrect": 0,
+          "locationErrorSumPt": 0,
+          "locationMaxErrorPt": 0,
+          "physicalLocationEvaluable": 0,
+          "physicalLocationCorrect": 0,
           "lengthMeasurable": 3,
           "lengthMeasured": 3,
           "lengthWithinTolerance": 3,
@@ -554,9 +1131,56 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 0,
+          "e2eExpected": 6,
+          "e2eMatched": 6,
+          "e2eKindEvaluable": 6,
+          "e2eKindCorrect": 6,
+          "e2eGeometryEvaluable": 3,
+          "e2eGeometryCorrect": 3,
+          "e2eOrientationEvaluable": 3,
+          "e2eOrientationCorrect": 3,
+          "e2eSectionEvaluable": 6,
+          "e2eSectionCorrect": 6,
+          "e2eReasonEvaluable": 0,
+          "e2eReasonCorrect": 0,
+          "e2eQuantityEvaluable": 6,
+          "e2eQuantityCorrect": 6,
+          "e2eLocationEvaluable": 0,
+          "e2eLocationCorrect": 0,
+          "e2ePhysicalLocationEvaluable": 0,
+          "e2ePhysicalLocationCorrect": 0,
+          "e2eLengthMeasurable": 3,
+          "e2eLengthMeasured": 3,
+          "e2eLengthWithinTolerance": 3,
+          "e2eWeightKnownExpected": 3,
+          "e2eWeightPredicted": 3,
+          "e2eWeightWithinTolerance": 3,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 0,
           "precision": 1,
           "recall": 1,
           "f1": 1,
+          "kind": {
+            "evaluable": 6,
+            "correct": 6,
+            "accuracy": 1
+          },
+          "geometry": {
+            "evaluable": 3,
+            "present": 3,
+            "correct": 3,
+            "accuracy": 1,
+            "lineAssociation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            }
+          },
+          "orientation": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1
+          },
           "section": {
             "evaluable": 6,
             "correct": 6,
@@ -583,8 +1207,59 @@
             "missing": 0,
             "unconfirmed": 0,
             "accuracy": 1,
+            "completeness": 1,
             "meanAbsErrorLb": 0,
             "maxAbsErrorLb": 0
+          },
+          "endToEnd": {
+            "expected": 6,
+            "matched": 6,
+            "kind": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "geometry": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1,
+              "lineAssociation": {
+                "evaluable": 3,
+                "correct": 3,
+                "accuracy": 1
+              }
+            },
+            "orientation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "section": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "quantity": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "length": {
+              "measurable": 3,
+              "measured": 3,
+              "coverage": 1,
+              "withinTolerance": 3,
+              "accuracy": 1
+            },
+            "weight": {
+              "knownExpected": 3,
+              "predicted": 3,
+              "withinTolerance": 3,
+              "missing": 0,
+              "unconfirmed": 0,
+              "completeness": 1,
+              "accuracy": 1
+            }
           }
         },
         "quantityGroups": {
@@ -593,10 +1268,25 @@
           "matched": 0,
           "missed": 0,
           "falsePositives": 0,
+          "kindEvaluable": 0,
+          "kindCorrect": 0,
+          "geometryEvaluable": 0,
+          "geometryPresent": 0,
+          "geometryCorrect": 0,
+          "orientationEvaluable": 0,
+          "orientationCorrect": 0,
           "sectionEvaluable": 0,
           "sectionCorrect": 0,
+          "reasonEvaluable": 0,
+          "reasonCorrect": 0,
           "quantityEvaluable": 0,
           "quantityCorrect": 0,
+          "locationEvaluable": 0,
+          "locationCorrect": 0,
+          "locationErrorSumPt": 0,
+          "locationMaxErrorPt": 0,
+          "physicalLocationEvaluable": 0,
+          "physicalLocationCorrect": 0,
           "lengthMeasurable": 0,
           "lengthMeasured": 0,
           "lengthWithinTolerance": 0,
@@ -609,10 +1299,74 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 0,
+          "e2eExpected": 0,
+          "e2eMatched": 0,
+          "e2eKindEvaluable": 0,
+          "e2eKindCorrect": 0,
+          "e2eGeometryEvaluable": 0,
+          "e2eGeometryCorrect": 0,
+          "e2eOrientationEvaluable": 0,
+          "e2eOrientationCorrect": 0,
+          "e2eSectionEvaluable": 0,
+          "e2eSectionCorrect": 0,
+          "e2eReasonEvaluable": 0,
+          "e2eReasonCorrect": 0,
+          "e2eQuantityEvaluable": 0,
+          "e2eQuantityCorrect": 0,
+          "e2eLocationEvaluable": 0,
+          "e2eLocationCorrect": 0,
+          "e2ePhysicalLocationEvaluable": 0,
+          "e2ePhysicalLocationCorrect": 0,
+          "e2eLengthMeasurable": 0,
+          "e2eLengthMeasured": 0,
+          "e2eLengthWithinTolerance": 0,
+          "e2eWeightKnownExpected": 0,
+          "e2eWeightPredicted": 0,
+          "e2eWeightWithinTolerance": 0,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 0,
           "precision": null,
           "recall": null,
           "f1": null,
+          "kind": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "geometry": {
+            "evaluable": 0,
+            "present": 0,
+            "correct": 0,
+            "accuracy": null,
+            "lineAssociation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            }
+          },
+          "orientation": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
           "section": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "reason": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "location": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null,
+            "meanAbsErrorPt": null,
+            "maxAbsErrorPt": null
+          },
+          "physicalLocation": {
             "evaluable": 0,
             "correct": 0,
             "accuracy": null
@@ -629,7 +1383,7 @@
             "withinTolerance": 0,
             "accuracy": null,
             "meanAbsErrorFt": null,
-            "maxAbsErrorFt": 0
+            "maxAbsErrorFt": null
           },
           "weight": {
             "knownExpected": 0,
@@ -638,8 +1392,74 @@
             "missing": 0,
             "unconfirmed": 0,
             "accuracy": null,
+            "completeness": null,
             "meanAbsErrorLb": null,
-            "maxAbsErrorLb": 0
+            "maxAbsErrorLb": null
+          },
+          "endToEnd": {
+            "expected": 0,
+            "matched": 0,
+            "kind": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "geometry": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null,
+              "lineAssociation": {
+                "evaluable": 0,
+                "correct": 0,
+                "accuracy": null
+              }
+            },
+            "orientation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "section": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "quantity": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "length": {
+              "measurable": 0,
+              "measured": 0,
+              "coverage": null,
+              "withinTolerance": 0,
+              "accuracy": null
+            },
+            "weight": {
+              "knownExpected": 0,
+              "predicted": 0,
+              "withinTolerance": 0,
+              "missing": 0,
+              "unconfirmed": 0,
+              "completeness": null,
+              "accuracy": null
+            },
+            "reason": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "location": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "physicalLocation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            }
           }
         },
         "levels": {
@@ -660,10 +1480,14 @@
           "matched": 1,
           "missed": 0,
           "falsePositives": 2,
+          "unresolvedExpected": 0,
           "badCorrect": 1,
           "targetCorrect": 1,
           "correct": 1,
-          "accuracy": 1
+          "targetExposed": 0,
+          "accuracy": 1,
+          "precision": 0.333333,
+          "recall": 1
         },
         "review": {
           "expected": 3,
@@ -678,7 +1502,20 @@
           "wrongUnflagged": 0,
           "falsePositiveUnflagged": 0,
           "omissionsUnflagged": 0,
-          "total": 0
+          "byArea": {
+            "members": {
+              "wrongUnflagged": 0,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            },
+            "quantityGroups": {
+              "wrongUnflagged": 0,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            }
+          },
+          "total": 0,
+          "scope": "matched incorrect entities, false-positive predictions and missed expected entities over members and quantity groups; a result is cleared only by a review signal of the relevant finding kind attributed to the same member/group/occurrence or within evidenceRadiusPt of its evidence"
         },
         "abstentions": {
           "expected": 2,
@@ -781,7 +1618,10 @@
           "elevationToleranceFt": 0.02,
           "weightToleranceLb": 1,
           "reviewRadiusPt": 120,
-          "abstentionRadiusPt": 80
+          "abstentionRadiusPt": 80,
+          "evidenceRadiusPt": 32,
+          "geometryTolerancePt": 8,
+          "locationClaimTolerancePt": 2
         },
         "sheets": {
           "expected": 4,
@@ -817,10 +1657,25 @@
           "matched": 6,
           "missed": 0,
           "falsePositives": 0,
+          "kindEvaluable": 6,
+          "kindCorrect": 6,
+          "geometryEvaluable": 3,
+          "geometryPresent": 3,
+          "geometryCorrect": 3,
+          "orientationEvaluable": 3,
+          "orientationCorrect": 3,
           "sectionEvaluable": 6,
           "sectionCorrect": 6,
+          "reasonEvaluable": 0,
+          "reasonCorrect": 0,
           "quantityEvaluable": 6,
           "quantityCorrect": 6,
+          "locationEvaluable": 0,
+          "locationCorrect": 0,
+          "locationErrorSumPt": 0,
+          "locationMaxErrorPt": 0,
+          "physicalLocationEvaluable": 0,
+          "physicalLocationCorrect": 0,
           "lengthMeasurable": 3,
           "lengthMeasured": 3,
           "lengthWithinTolerance": 3,
@@ -833,9 +1688,56 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 0,
+          "e2eExpected": 6,
+          "e2eMatched": 6,
+          "e2eKindEvaluable": 6,
+          "e2eKindCorrect": 6,
+          "e2eGeometryEvaluable": 3,
+          "e2eGeometryCorrect": 3,
+          "e2eOrientationEvaluable": 3,
+          "e2eOrientationCorrect": 3,
+          "e2eSectionEvaluable": 6,
+          "e2eSectionCorrect": 6,
+          "e2eReasonEvaluable": 0,
+          "e2eReasonCorrect": 0,
+          "e2eQuantityEvaluable": 6,
+          "e2eQuantityCorrect": 6,
+          "e2eLocationEvaluable": 0,
+          "e2eLocationCorrect": 0,
+          "e2ePhysicalLocationEvaluable": 0,
+          "e2ePhysicalLocationCorrect": 0,
+          "e2eLengthMeasurable": 3,
+          "e2eLengthMeasured": 3,
+          "e2eLengthWithinTolerance": 3,
+          "e2eWeightKnownExpected": 3,
+          "e2eWeightPredicted": 3,
+          "e2eWeightWithinTolerance": 3,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 0,
           "precision": 1,
           "recall": 1,
           "f1": 1,
+          "kind": {
+            "evaluable": 6,
+            "correct": 6,
+            "accuracy": 1
+          },
+          "geometry": {
+            "evaluable": 3,
+            "present": 3,
+            "correct": 3,
+            "accuracy": 1,
+            "lineAssociation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            }
+          },
+          "orientation": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1
+          },
           "section": {
             "evaluable": 6,
             "correct": 6,
@@ -862,8 +1764,59 @@
             "missing": 0,
             "unconfirmed": 0,
             "accuracy": 1,
+            "completeness": 1,
             "meanAbsErrorLb": 0,
             "maxAbsErrorLb": 0
+          },
+          "endToEnd": {
+            "expected": 6,
+            "matched": 6,
+            "kind": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "geometry": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1,
+              "lineAssociation": {
+                "evaluable": 3,
+                "correct": 3,
+                "accuracy": 1
+              }
+            },
+            "orientation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "section": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "quantity": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "length": {
+              "measurable": 3,
+              "measured": 3,
+              "coverage": 1,
+              "withinTolerance": 3,
+              "accuracy": 1
+            },
+            "weight": {
+              "knownExpected": 3,
+              "predicted": 3,
+              "withinTolerance": 3,
+              "missing": 0,
+              "unconfirmed": 0,
+              "completeness": 1,
+              "accuracy": 1
+            }
           }
         },
         "quantityGroups": {
@@ -872,10 +1825,25 @@
           "matched": 4,
           "missed": 0,
           "falsePositives": 0,
+          "kindEvaluable": 4,
+          "kindCorrect": 4,
+          "geometryEvaluable": 0,
+          "geometryPresent": 0,
+          "geometryCorrect": 0,
+          "orientationEvaluable": 0,
+          "orientationCorrect": 0,
           "sectionEvaluable": 4,
           "sectionCorrect": 4,
+          "reasonEvaluable": 4,
+          "reasonCorrect": 4,
           "quantityEvaluable": 4,
           "quantityCorrect": 4,
+          "locationEvaluable": 4,
+          "locationCorrect": 4,
+          "locationErrorSumPt": 0.5785677655437502,
+          "locationMaxErrorPt": 0.27856776554368207,
+          "physicalLocationEvaluable": 4,
+          "physicalLocationCorrect": 4,
           "lengthMeasurable": 3,
           "lengthMeasured": 3,
           "lengthWithinTolerance": 3,
@@ -888,10 +1856,74 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 0,
+          "e2eExpected": 4,
+          "e2eMatched": 4,
+          "e2eKindEvaluable": 4,
+          "e2eKindCorrect": 4,
+          "e2eGeometryEvaluable": 0,
+          "e2eGeometryCorrect": 0,
+          "e2eOrientationEvaluable": 0,
+          "e2eOrientationCorrect": 0,
+          "e2eSectionEvaluable": 4,
+          "e2eSectionCorrect": 4,
+          "e2eReasonEvaluable": 4,
+          "e2eReasonCorrect": 4,
+          "e2eQuantityEvaluable": 4,
+          "e2eQuantityCorrect": 4,
+          "e2eLocationEvaluable": 4,
+          "e2eLocationCorrect": 4,
+          "e2ePhysicalLocationEvaluable": 4,
+          "e2ePhysicalLocationCorrect": 4,
+          "e2eLengthMeasurable": 3,
+          "e2eLengthMeasured": 3,
+          "e2eLengthWithinTolerance": 3,
+          "e2eWeightKnownExpected": 3,
+          "e2eWeightPredicted": 3,
+          "e2eWeightWithinTolerance": 3,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 0,
           "precision": 1,
           "recall": 1,
           "f1": 1,
+          "kind": {
+            "evaluable": 4,
+            "correct": 4,
+            "accuracy": 1
+          },
+          "geometry": {
+            "evaluable": 0,
+            "present": 0,
+            "correct": 0,
+            "accuracy": null,
+            "lineAssociation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            }
+          },
+          "orientation": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
           "section": {
+            "evaluable": 4,
+            "correct": 4,
+            "accuracy": 1
+          },
+          "reason": {
+            "evaluable": 4,
+            "correct": 4,
+            "accuracy": 1
+          },
+          "location": {
+            "evaluable": 4,
+            "correct": 4,
+            "accuracy": 1,
+            "meanAbsErrorPt": 0.144642,
+            "maxAbsErrorPt": 0.278568
+          },
+          "physicalLocation": {
             "evaluable": 4,
             "correct": 4,
             "accuracy": 1
@@ -917,8 +1949,74 @@
             "missing": 0,
             "unconfirmed": 0,
             "accuracy": 1,
+            "completeness": 1,
             "meanAbsErrorLb": 0,
             "maxAbsErrorLb": 0
+          },
+          "endToEnd": {
+            "expected": 4,
+            "matched": 4,
+            "kind": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "geometry": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null,
+              "lineAssociation": {
+                "evaluable": 0,
+                "correct": 0,
+                "accuracy": null
+              }
+            },
+            "orientation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "section": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "quantity": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "length": {
+              "measurable": 3,
+              "measured": 3,
+              "coverage": 1,
+              "withinTolerance": 3,
+              "accuracy": 1
+            },
+            "weight": {
+              "knownExpected": 3,
+              "predicted": 3,
+              "withinTolerance": 3,
+              "missing": 0,
+              "unconfirmed": 0,
+              "completeness": 1,
+              "accuracy": 1
+            },
+            "reason": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "location": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "physicalLocation": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            }
           }
         },
         "levels": {
@@ -939,10 +2037,14 @@
           "matched": 4,
           "missed": 0,
           "falsePositives": 1,
+          "unresolvedExpected": 2,
           "badCorrect": 4,
           "targetCorrect": 4,
           "correct": 4,
-          "accuracy": 1
+          "targetExposed": 0,
+          "accuracy": 1,
+          "precision": 0.8,
+          "recall": 1
         },
         "review": {
           "expected": 9,
@@ -957,7 +2059,20 @@
           "wrongUnflagged": 0,
           "falsePositiveUnflagged": 0,
           "omissionsUnflagged": 0,
-          "total": 0
+          "byArea": {
+            "members": {
+              "wrongUnflagged": 0,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            },
+            "quantityGroups": {
+              "wrongUnflagged": 0,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            }
+          },
+          "total": 0,
+          "scope": "matched incorrect entities, false-positive predictions and missed expected entities over members and quantity groups; a result is cleared only by a review signal of the relevant finding kind attributed to the same member/group/occurrence or within evidenceRadiusPt of its evidence"
         },
         "abstentions": {
           "expected": 1,
@@ -1050,7 +2165,10 @@
           "elevationToleranceFt": 0.02,
           "weightToleranceLb": 1,
           "reviewRadiusPt": 120,
-          "abstentionRadiusPt": 80
+          "abstentionRadiusPt": 80,
+          "evidenceRadiusPt": 32,
+          "geometryTolerancePt": 8,
+          "locationClaimTolerancePt": 2
         },
         "sheets": {
           "expected": 4,
@@ -1086,10 +2204,25 @@
           "matched": 6,
           "missed": 0,
           "falsePositives": 0,
+          "kindEvaluable": 6,
+          "kindCorrect": 6,
+          "geometryEvaluable": 3,
+          "geometryPresent": 3,
+          "geometryCorrect": 3,
+          "orientationEvaluable": 3,
+          "orientationCorrect": 3,
           "sectionEvaluable": 6,
           "sectionCorrect": 6,
+          "reasonEvaluable": 0,
+          "reasonCorrect": 0,
           "quantityEvaluable": 6,
           "quantityCorrect": 6,
+          "locationEvaluable": 0,
+          "locationCorrect": 0,
+          "locationErrorSumPt": 0,
+          "locationMaxErrorPt": 0,
+          "physicalLocationEvaluable": 0,
+          "physicalLocationCorrect": 0,
           "lengthMeasurable": 3,
           "lengthMeasured": 3,
           "lengthWithinTolerance": 3,
@@ -1102,9 +2235,56 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 0,
+          "e2eExpected": 6,
+          "e2eMatched": 6,
+          "e2eKindEvaluable": 6,
+          "e2eKindCorrect": 6,
+          "e2eGeometryEvaluable": 3,
+          "e2eGeometryCorrect": 3,
+          "e2eOrientationEvaluable": 3,
+          "e2eOrientationCorrect": 3,
+          "e2eSectionEvaluable": 6,
+          "e2eSectionCorrect": 6,
+          "e2eReasonEvaluable": 0,
+          "e2eReasonCorrect": 0,
+          "e2eQuantityEvaluable": 6,
+          "e2eQuantityCorrect": 6,
+          "e2eLocationEvaluable": 0,
+          "e2eLocationCorrect": 0,
+          "e2ePhysicalLocationEvaluable": 0,
+          "e2ePhysicalLocationCorrect": 0,
+          "e2eLengthMeasurable": 3,
+          "e2eLengthMeasured": 3,
+          "e2eLengthWithinTolerance": 3,
+          "e2eWeightKnownExpected": 3,
+          "e2eWeightPredicted": 3,
+          "e2eWeightWithinTolerance": 3,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 0,
           "precision": 1,
           "recall": 1,
           "f1": 1,
+          "kind": {
+            "evaluable": 6,
+            "correct": 6,
+            "accuracy": 1
+          },
+          "geometry": {
+            "evaluable": 3,
+            "present": 3,
+            "correct": 3,
+            "accuracy": 1,
+            "lineAssociation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            }
+          },
+          "orientation": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1
+          },
           "section": {
             "evaluable": 6,
             "correct": 6,
@@ -1131,8 +2311,59 @@
             "missing": 0,
             "unconfirmed": 0,
             "accuracy": 1,
+            "completeness": 1,
             "meanAbsErrorLb": 0,
             "maxAbsErrorLb": 0
+          },
+          "endToEnd": {
+            "expected": 6,
+            "matched": 6,
+            "kind": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "geometry": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1,
+              "lineAssociation": {
+                "evaluable": 3,
+                "correct": 3,
+                "accuracy": 1
+              }
+            },
+            "orientation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "section": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "quantity": {
+              "evaluable": 6,
+              "correct": 6,
+              "accuracy": 1
+            },
+            "length": {
+              "measurable": 3,
+              "measured": 3,
+              "coverage": 1,
+              "withinTolerance": 3,
+              "accuracy": 1
+            },
+            "weight": {
+              "knownExpected": 3,
+              "predicted": 3,
+              "withinTolerance": 3,
+              "missing": 0,
+              "unconfirmed": 0,
+              "completeness": 1,
+              "accuracy": 1
+            }
           }
         },
         "quantityGroups": {
@@ -1141,10 +2372,25 @@
           "matched": 4,
           "missed": 0,
           "falsePositives": 0,
+          "kindEvaluable": 4,
+          "kindCorrect": 4,
+          "geometryEvaluable": 0,
+          "geometryPresent": 0,
+          "geometryCorrect": 0,
+          "orientationEvaluable": 0,
+          "orientationCorrect": 0,
           "sectionEvaluable": 4,
           "sectionCorrect": 4,
+          "reasonEvaluable": 4,
+          "reasonCorrect": 4,
           "quantityEvaluable": 4,
           "quantityCorrect": 4,
+          "locationEvaluable": 4,
+          "locationCorrect": 4,
+          "locationErrorSumPt": 0.5785677655437502,
+          "locationMaxErrorPt": 0.27856776554368207,
+          "physicalLocationEvaluable": 4,
+          "physicalLocationCorrect": 4,
           "lengthMeasurable": 3,
           "lengthMeasured": 3,
           "lengthWithinTolerance": 3,
@@ -1157,10 +2403,74 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 0,
+          "e2eExpected": 4,
+          "e2eMatched": 4,
+          "e2eKindEvaluable": 4,
+          "e2eKindCorrect": 4,
+          "e2eGeometryEvaluable": 0,
+          "e2eGeometryCorrect": 0,
+          "e2eOrientationEvaluable": 0,
+          "e2eOrientationCorrect": 0,
+          "e2eSectionEvaluable": 4,
+          "e2eSectionCorrect": 4,
+          "e2eReasonEvaluable": 4,
+          "e2eReasonCorrect": 4,
+          "e2eQuantityEvaluable": 4,
+          "e2eQuantityCorrect": 4,
+          "e2eLocationEvaluable": 4,
+          "e2eLocationCorrect": 4,
+          "e2ePhysicalLocationEvaluable": 4,
+          "e2ePhysicalLocationCorrect": 4,
+          "e2eLengthMeasurable": 3,
+          "e2eLengthMeasured": 3,
+          "e2eLengthWithinTolerance": 3,
+          "e2eWeightKnownExpected": 3,
+          "e2eWeightPredicted": 3,
+          "e2eWeightWithinTolerance": 3,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 0,
           "precision": 1,
           "recall": 1,
           "f1": 1,
+          "kind": {
+            "evaluable": 4,
+            "correct": 4,
+            "accuracy": 1
+          },
+          "geometry": {
+            "evaluable": 0,
+            "present": 0,
+            "correct": 0,
+            "accuracy": null,
+            "lineAssociation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            }
+          },
+          "orientation": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
           "section": {
+            "evaluable": 4,
+            "correct": 4,
+            "accuracy": 1
+          },
+          "reason": {
+            "evaluable": 4,
+            "correct": 4,
+            "accuracy": 1
+          },
+          "location": {
+            "evaluable": 4,
+            "correct": 4,
+            "accuracy": 1,
+            "meanAbsErrorPt": 0.144642,
+            "maxAbsErrorPt": 0.278568
+          },
+          "physicalLocation": {
             "evaluable": 4,
             "correct": 4,
             "accuracy": 1
@@ -1186,8 +2496,74 @@
             "missing": 0,
             "unconfirmed": 0,
             "accuracy": 1,
+            "completeness": 1,
             "meanAbsErrorLb": 0,
             "maxAbsErrorLb": 0
+          },
+          "endToEnd": {
+            "expected": 4,
+            "matched": 4,
+            "kind": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "geometry": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null,
+              "lineAssociation": {
+                "evaluable": 0,
+                "correct": 0,
+                "accuracy": null
+              }
+            },
+            "orientation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "section": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "quantity": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "length": {
+              "measurable": 3,
+              "measured": 3,
+              "coverage": 1,
+              "withinTolerance": 3,
+              "accuracy": 1
+            },
+            "weight": {
+              "knownExpected": 3,
+              "predicted": 3,
+              "withinTolerance": 3,
+              "missing": 0,
+              "unconfirmed": 0,
+              "completeness": 1,
+              "accuracy": 1
+            },
+            "reason": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "location": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "physicalLocation": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            }
           }
         },
         "levels": {
@@ -1208,10 +2584,14 @@
           "matched": 4,
           "missed": 0,
           "falsePositives": 1,
+          "unresolvedExpected": 2,
           "badCorrect": 4,
           "targetCorrect": 4,
           "correct": 4,
-          "accuracy": 1
+          "targetExposed": 0,
+          "accuracy": 1,
+          "precision": 0.8,
+          "recall": 1
         },
         "review": {
           "expected": 9,
@@ -1226,7 +2606,20 @@
           "wrongUnflagged": 0,
           "falsePositiveUnflagged": 0,
           "omissionsUnflagged": 0,
-          "total": 0
+          "byArea": {
+            "members": {
+              "wrongUnflagged": 0,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            },
+            "quantityGroups": {
+              "wrongUnflagged": 0,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            }
+          },
+          "total": 0,
+          "scope": "matched incorrect entities, false-positive predictions and missed expected entities over members and quantity groups; a result is cleared only by a review signal of the relevant finding kind attributed to the same member/group/occurrence or within evidenceRadiusPt of its evidence"
         },
         "abstentions": {
           "expected": 1,
@@ -1328,7 +2721,10 @@
           "elevationToleranceFt": 0.02,
           "weightToleranceLb": 1,
           "reviewRadiusPt": 120,
-          "abstentionRadiusPt": 80
+          "abstentionRadiusPt": 80,
+          "evidenceRadiusPt": 32,
+          "geometryTolerancePt": 8,
+          "locationClaimTolerancePt": 2
         },
         "sheets": {
           "expected": 3,
@@ -1364,10 +2760,25 @@
           "matched": 4,
           "missed": 0,
           "falsePositives": 1,
+          "kindEvaluable": 4,
+          "kindCorrect": 4,
+          "geometryEvaluable": 3,
+          "geometryPresent": 3,
+          "geometryCorrect": 2,
+          "orientationEvaluable": 3,
+          "orientationCorrect": 3,
           "sectionEvaluable": 4,
           "sectionCorrect": 4,
+          "reasonEvaluable": 0,
+          "reasonCorrect": 0,
           "quantityEvaluable": 4,
           "quantityCorrect": 4,
+          "locationEvaluable": 0,
+          "locationCorrect": 0,
+          "locationErrorSumPt": 0,
+          "locationMaxErrorPt": 0,
+          "physicalLocationEvaluable": 0,
+          "physicalLocationCorrect": 0,
           "lengthMeasurable": 2,
           "lengthMeasured": 2,
           "lengthWithinTolerance": 2,
@@ -1380,9 +2791,56 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 1,
+          "e2eExpected": 4,
+          "e2eMatched": 4,
+          "e2eKindEvaluable": 4,
+          "e2eKindCorrect": 4,
+          "e2eGeometryEvaluable": 3,
+          "e2eGeometryCorrect": 2,
+          "e2eOrientationEvaluable": 3,
+          "e2eOrientationCorrect": 3,
+          "e2eSectionEvaluable": 4,
+          "e2eSectionCorrect": 4,
+          "e2eReasonEvaluable": 0,
+          "e2eReasonCorrect": 0,
+          "e2eQuantityEvaluable": 4,
+          "e2eQuantityCorrect": 4,
+          "e2eLocationEvaluable": 0,
+          "e2eLocationCorrect": 0,
+          "e2ePhysicalLocationEvaluable": 0,
+          "e2ePhysicalLocationCorrect": 0,
+          "e2eLengthMeasurable": 2,
+          "e2eLengthMeasured": 2,
+          "e2eLengthWithinTolerance": 2,
+          "e2eWeightKnownExpected": 1,
+          "e2eWeightPredicted": 1,
+          "e2eWeightWithinTolerance": 1,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 1,
           "precision": 0.8,
           "recall": 1,
           "f1": 0.888889,
+          "kind": {
+            "evaluable": 4,
+            "correct": 4,
+            "accuracy": 1
+          },
+          "geometry": {
+            "evaluable": 3,
+            "present": 3,
+            "correct": 2,
+            "accuracy": 0.666667,
+            "lineAssociation": {
+              "evaluable": 3,
+              "correct": 2,
+              "accuracy": 0.666667
+            }
+          },
+          "orientation": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1
+          },
           "section": {
             "evaluable": 4,
             "correct": 4,
@@ -1409,8 +2867,59 @@
             "missing": 0,
             "unconfirmed": 1,
             "accuracy": 1,
+            "completeness": 1,
             "meanAbsErrorLb": 0,
             "maxAbsErrorLb": 0
+          },
+          "endToEnd": {
+            "expected": 4,
+            "matched": 4,
+            "kind": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "geometry": {
+              "evaluable": 3,
+              "correct": 2,
+              "accuracy": 0.666667,
+              "lineAssociation": {
+                "evaluable": 3,
+                "correct": 2,
+                "accuracy": 0.666667
+              }
+            },
+            "orientation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "section": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "quantity": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "length": {
+              "measurable": 2,
+              "measured": 2,
+              "coverage": 1,
+              "withinTolerance": 2,
+              "accuracy": 1
+            },
+            "weight": {
+              "knownExpected": 1,
+              "predicted": 1,
+              "withinTolerance": 1,
+              "missing": 0,
+              "unconfirmed": 1,
+              "completeness": 1,
+              "accuracy": 1
+            }
           }
         },
         "quantityGroups": {
@@ -1419,10 +2928,25 @@
           "matched": 3,
           "missed": 0,
           "falsePositives": 2,
+          "kindEvaluable": 3,
+          "kindCorrect": 3,
+          "geometryEvaluable": 0,
+          "geometryPresent": 0,
+          "geometryCorrect": 0,
+          "orientationEvaluable": 0,
+          "orientationCorrect": 0,
           "sectionEvaluable": 2,
           "sectionCorrect": 2,
+          "reasonEvaluable": 3,
+          "reasonCorrect": 3,
           "quantityEvaluable": 2,
           "quantityCorrect": 2,
+          "locationEvaluable": 3,
+          "locationCorrect": 3,
+          "locationErrorSumPt": 0.49569639000275906,
+          "locationMaxErrorPt": 0.3736308338454073,
+          "physicalLocationEvaluable": 3,
+          "physicalLocationCorrect": 3,
           "lengthMeasurable": 1,
           "lengthMeasured": 1,
           "lengthWithinTolerance": 1,
@@ -1435,12 +2959,76 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 0,
+          "e2eExpected": 3,
+          "e2eMatched": 3,
+          "e2eKindEvaluable": 3,
+          "e2eKindCorrect": 3,
+          "e2eGeometryEvaluable": 0,
+          "e2eGeometryCorrect": 0,
+          "e2eOrientationEvaluable": 0,
+          "e2eOrientationCorrect": 0,
+          "e2eSectionEvaluable": 2,
+          "e2eSectionCorrect": 2,
+          "e2eReasonEvaluable": 3,
+          "e2eReasonCorrect": 3,
+          "e2eQuantityEvaluable": 2,
+          "e2eQuantityCorrect": 2,
+          "e2eLocationEvaluable": 3,
+          "e2eLocationCorrect": 3,
+          "e2ePhysicalLocationEvaluable": 3,
+          "e2ePhysicalLocationCorrect": 3,
+          "e2eLengthMeasurable": 1,
+          "e2eLengthMeasured": 1,
+          "e2eLengthWithinTolerance": 1,
+          "e2eWeightKnownExpected": 0,
+          "e2eWeightPredicted": 0,
+          "e2eWeightWithinTolerance": 0,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 0,
           "precision": 0.6,
           "recall": 1,
           "f1": 0.75,
+          "kind": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1
+          },
+          "geometry": {
+            "evaluable": 0,
+            "present": 0,
+            "correct": 0,
+            "accuracy": null,
+            "lineAssociation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            }
+          },
+          "orientation": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
           "section": {
             "evaluable": 2,
             "correct": 2,
+            "accuracy": 1
+          },
+          "reason": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1
+          },
+          "location": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1,
+            "meanAbsErrorPt": 0.165232,
+            "maxAbsErrorPt": 0.373631
+          },
+          "physicalLocation": {
+            "evaluable": 3,
+            "correct": 3,
             "accuracy": 1
           },
           "quantity": {
@@ -1464,8 +3052,74 @@
             "missing": 0,
             "unconfirmed": 0,
             "accuracy": null,
+            "completeness": null,
             "meanAbsErrorLb": null,
-            "maxAbsErrorLb": 0
+            "maxAbsErrorLb": null
+          },
+          "endToEnd": {
+            "expected": 3,
+            "matched": 3,
+            "kind": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "geometry": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null,
+              "lineAssociation": {
+                "evaluable": 0,
+                "correct": 0,
+                "accuracy": null
+              }
+            },
+            "orientation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "section": {
+              "evaluable": 2,
+              "correct": 2,
+              "accuracy": 1
+            },
+            "quantity": {
+              "evaluable": 2,
+              "correct": 2,
+              "accuracy": 1
+            },
+            "length": {
+              "measurable": 1,
+              "measured": 1,
+              "coverage": 1,
+              "withinTolerance": 1,
+              "accuracy": 1
+            },
+            "weight": {
+              "knownExpected": 0,
+              "predicted": 0,
+              "withinTolerance": 0,
+              "missing": 0,
+              "unconfirmed": 0,
+              "completeness": null,
+              "accuracy": null
+            },
+            "reason": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "location": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "physicalLocation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            }
           }
         },
         "levels": {
@@ -1486,10 +3140,14 @@
           "matched": 3,
           "missed": 0,
           "falsePositives": 1,
+          "unresolvedExpected": 3,
           "badCorrect": 3,
           "targetCorrect": 3,
           "correct": 3,
-          "accuracy": 1
+          "targetExposed": 0,
+          "accuracy": 1,
+          "precision": 0.75,
+          "recall": 1
         },
         "review": {
           "expected": 13,
@@ -1504,7 +3162,20 @@
           "wrongUnflagged": 1,
           "falsePositiveUnflagged": 0,
           "omissionsUnflagged": 0,
-          "total": 1
+          "byArea": {
+            "members": {
+              "wrongUnflagged": 1,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            },
+            "quantityGroups": {
+              "wrongUnflagged": 0,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            }
+          },
+          "total": 1,
+          "scope": "matched incorrect entities, false-positive predictions and missed expected entities over members and quantity groups; a result is cleared only by a review signal of the relevant finding kind attributed to the same member/group/occurrence or within evidenceRadiusPt of its evidence"
         },
         "abstentions": {
           "expected": 7,
@@ -1577,6 +3248,7 @@
               "page": 2,
               "kind": "beam",
               "reasons": [
+                "geometry",
                 "unconfirmed-weight"
               ],
               "flagged": false,
@@ -1754,10 +3426,12 @@
         },
         "silentExamples": [
           {
+            "area": "members",
             "expectedId": "mem|2|4",
             "predictedId": "mem|p2|beam|W16X26|322,255",
             "page": 2,
             "reasons": [
+              "geometry",
               "unconfirmed-weight"
             ]
           }
@@ -1776,7 +3450,10 @@
           "elevationToleranceFt": 0.02,
           "weightToleranceLb": 1,
           "reviewRadiusPt": 120,
-          "abstentionRadiusPt": 80
+          "abstentionRadiusPt": 80,
+          "evidenceRadiusPt": 32,
+          "geometryTolerancePt": 8,
+          "locationClaimTolerancePt": 2
         },
         "sheets": {
           "expected": 3,
@@ -1812,10 +3489,25 @@
           "matched": 4,
           "missed": 0,
           "falsePositives": 1,
+          "kindEvaluable": 4,
+          "kindCorrect": 4,
+          "geometryEvaluable": 3,
+          "geometryPresent": 3,
+          "geometryCorrect": 2,
+          "orientationEvaluable": 3,
+          "orientationCorrect": 3,
           "sectionEvaluable": 4,
           "sectionCorrect": 4,
+          "reasonEvaluable": 0,
+          "reasonCorrect": 0,
           "quantityEvaluable": 4,
           "quantityCorrect": 4,
+          "locationEvaluable": 0,
+          "locationCorrect": 0,
+          "locationErrorSumPt": 0,
+          "locationMaxErrorPt": 0,
+          "physicalLocationEvaluable": 0,
+          "physicalLocationCorrect": 0,
           "lengthMeasurable": 2,
           "lengthMeasured": 2,
           "lengthWithinTolerance": 2,
@@ -1828,9 +3520,56 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 1,
+          "e2eExpected": 4,
+          "e2eMatched": 4,
+          "e2eKindEvaluable": 4,
+          "e2eKindCorrect": 4,
+          "e2eGeometryEvaluable": 3,
+          "e2eGeometryCorrect": 2,
+          "e2eOrientationEvaluable": 3,
+          "e2eOrientationCorrect": 3,
+          "e2eSectionEvaluable": 4,
+          "e2eSectionCorrect": 4,
+          "e2eReasonEvaluable": 0,
+          "e2eReasonCorrect": 0,
+          "e2eQuantityEvaluable": 4,
+          "e2eQuantityCorrect": 4,
+          "e2eLocationEvaluable": 0,
+          "e2eLocationCorrect": 0,
+          "e2ePhysicalLocationEvaluable": 0,
+          "e2ePhysicalLocationCorrect": 0,
+          "e2eLengthMeasurable": 2,
+          "e2eLengthMeasured": 2,
+          "e2eLengthWithinTolerance": 2,
+          "e2eWeightKnownExpected": 1,
+          "e2eWeightPredicted": 1,
+          "e2eWeightWithinTolerance": 1,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 1,
           "precision": 0.8,
           "recall": 1,
           "f1": 0.888889,
+          "kind": {
+            "evaluable": 4,
+            "correct": 4,
+            "accuracy": 1
+          },
+          "geometry": {
+            "evaluable": 3,
+            "present": 3,
+            "correct": 2,
+            "accuracy": 0.666667,
+            "lineAssociation": {
+              "evaluable": 3,
+              "correct": 2,
+              "accuracy": 0.666667
+            }
+          },
+          "orientation": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1
+          },
           "section": {
             "evaluable": 4,
             "correct": 4,
@@ -1857,8 +3596,59 @@
             "missing": 0,
             "unconfirmed": 1,
             "accuracy": 1,
+            "completeness": 1,
             "meanAbsErrorLb": 0,
             "maxAbsErrorLb": 0
+          },
+          "endToEnd": {
+            "expected": 4,
+            "matched": 4,
+            "kind": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "geometry": {
+              "evaluable": 3,
+              "correct": 2,
+              "accuracy": 0.666667,
+              "lineAssociation": {
+                "evaluable": 3,
+                "correct": 2,
+                "accuracy": 0.666667
+              }
+            },
+            "orientation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "section": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "quantity": {
+              "evaluable": 4,
+              "correct": 4,
+              "accuracy": 1
+            },
+            "length": {
+              "measurable": 2,
+              "measured": 2,
+              "coverage": 1,
+              "withinTolerance": 2,
+              "accuracy": 1
+            },
+            "weight": {
+              "knownExpected": 1,
+              "predicted": 1,
+              "withinTolerance": 1,
+              "missing": 0,
+              "unconfirmed": 1,
+              "completeness": 1,
+              "accuracy": 1
+            }
           }
         },
         "quantityGroups": {
@@ -1867,10 +3657,25 @@
           "matched": 3,
           "missed": 0,
           "falsePositives": 2,
+          "kindEvaluable": 3,
+          "kindCorrect": 3,
+          "geometryEvaluable": 0,
+          "geometryPresent": 0,
+          "geometryCorrect": 0,
+          "orientationEvaluable": 0,
+          "orientationCorrect": 0,
           "sectionEvaluable": 2,
           "sectionCorrect": 2,
+          "reasonEvaluable": 3,
+          "reasonCorrect": 3,
           "quantityEvaluable": 2,
           "quantityCorrect": 2,
+          "locationEvaluable": 3,
+          "locationCorrect": 3,
+          "locationErrorSumPt": 0.49569639000275906,
+          "locationMaxErrorPt": 0.3736308338454073,
+          "physicalLocationEvaluable": 3,
+          "physicalLocationCorrect": 3,
           "lengthMeasurable": 1,
           "lengthMeasured": 1,
           "lengthWithinTolerance": 1,
@@ -1883,12 +3688,76 @@
           "weightMaxErrorLb": 0,
           "weightMissing": 0,
           "weightUnconfirmed": 0,
+          "e2eExpected": 3,
+          "e2eMatched": 3,
+          "e2eKindEvaluable": 3,
+          "e2eKindCorrect": 3,
+          "e2eGeometryEvaluable": 0,
+          "e2eGeometryCorrect": 0,
+          "e2eOrientationEvaluable": 0,
+          "e2eOrientationCorrect": 0,
+          "e2eSectionEvaluable": 2,
+          "e2eSectionCorrect": 2,
+          "e2eReasonEvaluable": 3,
+          "e2eReasonCorrect": 3,
+          "e2eQuantityEvaluable": 2,
+          "e2eQuantityCorrect": 2,
+          "e2eLocationEvaluable": 3,
+          "e2eLocationCorrect": 3,
+          "e2ePhysicalLocationEvaluable": 3,
+          "e2ePhysicalLocationCorrect": 3,
+          "e2eLengthMeasurable": 1,
+          "e2eLengthMeasured": 1,
+          "e2eLengthWithinTolerance": 1,
+          "e2eWeightKnownExpected": 0,
+          "e2eWeightPredicted": 0,
+          "e2eWeightWithinTolerance": 0,
+          "e2eWeightMissing": 0,
+          "e2eWeightUnconfirmed": 0,
           "precision": 0.6,
           "recall": 1,
           "f1": 0.75,
+          "kind": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1
+          },
+          "geometry": {
+            "evaluable": 0,
+            "present": 0,
+            "correct": 0,
+            "accuracy": null,
+            "lineAssociation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            }
+          },
+          "orientation": {
+            "evaluable": 0,
+            "correct": 0,
+            "accuracy": null
+          },
           "section": {
             "evaluable": 2,
             "correct": 2,
+            "accuracy": 1
+          },
+          "reason": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1
+          },
+          "location": {
+            "evaluable": 3,
+            "correct": 3,
+            "accuracy": 1,
+            "meanAbsErrorPt": 0.165232,
+            "maxAbsErrorPt": 0.373631
+          },
+          "physicalLocation": {
+            "evaluable": 3,
+            "correct": 3,
             "accuracy": 1
           },
           "quantity": {
@@ -1912,8 +3781,74 @@
             "missing": 0,
             "unconfirmed": 0,
             "accuracy": null,
+            "completeness": null,
             "meanAbsErrorLb": null,
-            "maxAbsErrorLb": 0
+            "maxAbsErrorLb": null
+          },
+          "endToEnd": {
+            "expected": 3,
+            "matched": 3,
+            "kind": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "geometry": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null,
+              "lineAssociation": {
+                "evaluable": 0,
+                "correct": 0,
+                "accuracy": null
+              }
+            },
+            "orientation": {
+              "evaluable": 0,
+              "correct": 0,
+              "accuracy": null
+            },
+            "section": {
+              "evaluable": 2,
+              "correct": 2,
+              "accuracy": 1
+            },
+            "quantity": {
+              "evaluable": 2,
+              "correct": 2,
+              "accuracy": 1
+            },
+            "length": {
+              "measurable": 1,
+              "measured": 1,
+              "coverage": 1,
+              "withinTolerance": 1,
+              "accuracy": 1
+            },
+            "weight": {
+              "knownExpected": 0,
+              "predicted": 0,
+              "withinTolerance": 0,
+              "missing": 0,
+              "unconfirmed": 0,
+              "completeness": null,
+              "accuracy": null
+            },
+            "reason": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "location": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            },
+            "physicalLocation": {
+              "evaluable": 3,
+              "correct": 3,
+              "accuracy": 1
+            }
           }
         },
         "levels": {
@@ -1934,10 +3869,14 @@
           "matched": 3,
           "missed": 0,
           "falsePositives": 1,
+          "unresolvedExpected": 3,
           "badCorrect": 3,
           "targetCorrect": 3,
           "correct": 3,
-          "accuracy": 1
+          "targetExposed": 0,
+          "accuracy": 1,
+          "precision": 0.75,
+          "recall": 1
         },
         "review": {
           "expected": 13,
@@ -1952,7 +3891,20 @@
           "wrongUnflagged": 1,
           "falsePositiveUnflagged": 0,
           "omissionsUnflagged": 0,
-          "total": 1
+          "byArea": {
+            "members": {
+              "wrongUnflagged": 1,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            },
+            "quantityGroups": {
+              "wrongUnflagged": 0,
+              "falsePositiveUnflagged": 0,
+              "omissionsUnflagged": 0
+            }
+          },
+          "total": 1,
+          "scope": "matched incorrect entities, false-positive predictions and missed expected entities over members and quantity groups; a result is cleared only by a review signal of the relevant finding kind attributed to the same member/group/occurrence or within evidenceRadiusPt of its evidence"
         },
         "abstentions": {
           "expected": 7,
@@ -2025,6 +3977,7 @@
               "page": 2,
               "kind": "beam",
               "reasons": [
+                "geometry",
                 "unconfirmed-weight"
               ],
               "flagged": false,
@@ -2202,10 +4155,12 @@
         },
         "silentExamples": [
           {
+            "area": "members",
             "expectedId": "mem|2|4",
             "predictedId": "mem|p2|beam|W16X26|304,255",
             "page": 2,
             "reasons": [
+              "geometry",
               "unconfirmed-weight"
             ]
           }

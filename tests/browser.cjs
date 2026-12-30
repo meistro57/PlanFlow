@@ -4,6 +4,9 @@ const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
 const pdfLib=require('../pdf-lib.min.js');
+const G=require('../lab/generator.cjs');
+const P=require('../lab/pipeline.cjs');
+const M=require('../lab/metrics.cjs');
 const root=path.resolve(__dirname,'..');
 let chromium=null,exe=null;
 for(const p of ['/home/mark/.nvm/versions/node/v26.9.0/lib/node_modules/openclaw/node_modules/playwright-core','playwright-core']){try{chromium=require(p).chromium;break}catch{}}
@@ -830,5 +833,122 @@ test('browser: verifying one member finding leaves unrelated member findings ope
  await page.waitForFunction(()=>document.querySelector('#nv').textContent.includes('(0)'));
  st=await stored();
  assert.equal(st['~model'].members[memberId]?.st,undefined);
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+
+test('browser: generated adversarial review signals match the real verification queue and exported review status',{skip:skipReason},async()=>{
+ const spec={id:'adversarial-01',tier:'adversarial',seed:63001};
+ const fx=await G.generateFixture(spec);
+ const built=await P.importFixture(fx.bytes);
+ const predictions=P.extractPredictions(built);
+ const scored=M.scorePredictions(fx.manifest,predictions);
+ const {ctx,page,errs}=await openPdf(fx.bytes);
+ await page.waitForFunction(()=>document.querySelector('#rows').textContent.includes('HSS6X6X1/4'));
+ await gotoView(page,'verify');
+ const queue=await page.evaluate(()=>checks().map(c=>({k:c.k,page:c.page,title:c.title,note:c.note,id:c.id})));
+ const queueText=await page.locator('#cks').innerText();
+ const findCheck=(kind,re)=>{const c=queue.find(x=>x.k===kind&&re.test(x.title));assert.ok(c,'queue is missing '+kind+' matching '+re);return c};
+ findCheck('qty',/repeated explicit quantity 4/);
+ findCheck('wt',/L4X4X1\/4 has no weight/);
+ findCheck('unknown',/Suspected steel callout: HSS6X6X/);
+ findCheck('unknown',/Suspected steel callout: M6X4\.4/);
+ findCheck('conf',/W16X26 or W14X22/);
+ findCheck('ref',/Points to S9\.9, which is not in this set/);
+ findCheck('ref',/view 5 was not recognized/);
+ findCheck('ref',/more than one target matches/);
+ findCheck('line',/Beam line with no size, 20'-0"/);
+ findCheck('line',/Beam line with no size, 22'-0"/);
+ findCheck('col',/HSS6X6X1\/4 column C1/);
+ findCheck('place',/2L4X4X1\/4 is not on a plan/);
+ assert.match(queueText,/W16X26 has no length/);
+ const signalKinds=new Set(predictions.reviewSignals.map(s=>s.kind));
+ for(const k of ['ambiguous-quantity','missing-weight','unrecognized-callout','partial-callout','unlabeled-beam','conflicting-section-labels','unresolved-reference-missing-sheet','unresolved-reference-missing-view','ambiguous-reference','column-height-unassigned','ambiguous-level-proposal','detail-only'])assert.ok(signalKinds.has(k),'benchmark review signal '+k);
+ const missedKinds=scored.diagnostics.review.missed.map(x=>x.kind);
+ assert.ok(missedKinds.includes('ambiguous-geometry'),'benchmark records the ambiguous-geometry review miss');
+ assert.doesNotMatch(queueText,/ambiguous.geometry|competing beam lines/i,'real queue also has no ambiguous-geometry finding');
+ await gotoView(page,'callouts');
+ const dlCo=await download(page,'#coExp');
+ const coRows=csv(dlCo.text),coH=coRows[0];
+ const iStatus=coH.indexOf('Status'),iMid=coH.indexOf('Member ID'),iGid=coH.indexOf('Quantity group');
+ assert.ok(iStatus>=0&&iMid>=0&&iGid>=0);
+ const byEntity=new Map();
+ for(const row of coRows.slice(1)){
+  if(row[iMid])byEntity.set(row[iMid],row);
+  if(row[iGid])byEntity.set(row[iGid],row);
+ }
+ const entitySignals=predictions.reviewSignals.filter(s=>s.entityId);
+ assert.ok(entitySignals.length>=5);
+ for(const sig of entitySignals){
+  const row=byEntity.get(sig.entityId);assert.ok(row,'reconciliation export is missing '+sig.entityId);
+  const st=row[iStatus];
+  assert.notEqual(st,'verified');assert.notEqual(st,'ignored');
+  if(['ambiguous-quantity','unlabeled-beam','column-height-unassigned','explicit-quantity'].includes(sig.kind))assert.equal(st,'unresolved',sig.kind+' exported status');
+  else assert.ok(['draft','unresolved','detail-only'].includes(st),sig.kind+' exported status '+st);
+ }
+ const dlAudit=await download(page,'#audExp');
+ const aRows=csv(dlAudit.text),aH=aRows[0];
+ const iReason=aH.indexOf('Reason'),iReview=aH.indexOf('Review status'),iSheet=aH.indexOf('Sheet'),iPage=aH.indexOf('Page'),iX=aH.indexOf('X'),iY=aH.indexOf('Y');
+ const auditReason={ 'unrecognized-callout':'unrecognized','partial-callout':'partial','missing-weight':'missing-weight','unlabeled-beam':'unlabeled-beam','ambiguous-quantity':'ambiguous-quantity','explicit-quantity':'multiplied-callout','typ-note':'typ-note' };
+ for(const sig of predictions.reviewSignals){
+  const reason=auditReason[sig.kind];if(!reason)continue;
+  const row=aRows.slice(1).find(r=>r[iReason]===reason&&+r[iPage]===sig.page&&Math.abs(+r[iX]-sig.anchor.x)<=2&&Math.abs(+r[iY]-sig.anchor.y)<=2);
+  assert.ok(row,'audit export is missing '+sig.kind+' on page '+sig.page+' at '+sig.anchor.x+','+sig.anchor.y);
+  const expectedStatus=String(row[iSheet]).includes('S3.0')?'ignored':'open';
+  assert.equal(row[iReview],expectedStatus,'audit status for '+reason+' on '+row[iSheet]);
+ }
+ await gotoView(page,'verify');
+ const unrec=queue.find(c=>c.k==='unknown'&&/M6X4\.4/.test(c.title));assert.ok(unrec);
+ const open0=+(await page.locator('#nv').innerText()).match(/\((\d+)\)/)[1];
+ await page.locator('#cks .ck').filter({hasText:'M6X4.4'}).first().locator('[data-ok]').click();
+ await page.waitForFunction(n=>{const m=document.querySelector('#nv').textContent.match(/\((\d+)\)/);return m&&+m[1]===n-1},open0);
+ await gotoView(page,'callouts');
+ const dlAudit2=await download(page,'#audExp');
+ const a2=csv(dlAudit2.text),a2H=a2[0];
+ const r2=a2.slice(1).find(r=>r[a2H.indexOf('Reason')]==='unrecognized'&&r[a2H.indexOf('Text')].includes('M6X4.4'));
+ assert.ok(r2);assert.equal(r2[a2H.indexOf('Review status')],'verified');
+ assert.deepEqual(errs,[]);await ctx.close();
+});
+test('browser: generated realistic review signals and quantity-group statuses match queue and exports',{skip:skipReason},async()=>{
+ const spec={id:'realistic-01',tier:'realistic',seed:62001};
+ const fx=await G.generateFixture(spec);
+ const built=await P.importFixture(fx.bytes);
+ const predictions=P.extractPredictions(built);
+ const {ctx,page,errs}=await openPdf(fx.bytes);
+ await page.waitForFunction(()=>document.querySelector('#rows').textContent.includes('W12X26'));
+ await gotoView(page,'verify');
+ const queue=await page.evaluate(()=>checks().map(c=>({k:c.k,page:c.page,title:c.title,note:c.note,id:c.id})));
+ const findCheck=(kind,re)=>{const c=queue.find(x=>x.k===kind&&re.test(x.title));assert.ok(c,'queue is missing '+kind+' matching '+re);return c};
+ findCheck('qty',/W16X26: explicit quantity 4/);
+ findCheck('qty',/W12X26: typical note, quantity 1/);
+ findCheck('qty',/W16X26: explicit quantity 2/);
+ findCheck('col',/HSS6X6X1\/4 column C1/);
+ findCheck('col',/HSS4X4X1\/4 column C2/);
+ findCheck('col',/HSS6X6X1\/4 column C3/);
+ findCheck('place',/L4X4X1\/4 is not on a plan/);
+ findCheck('ref',/Points to S9\.9, which is not in this set/);
+ findCheck('ref',/more than one target matches/);
+ await gotoView(page,'callouts');
+ const dlCo=await download(page,'#coExp');
+ const coRows=csv(dlCo.text),coH=coRows[0];
+ const iStatus=coH.indexOf('Status'),iMid=coH.indexOf('Member ID'),iGid=coH.indexOf('Quantity group');
+ const byEntity=new Map();
+ for(const row of coRows.slice(1)){
+  if(row[iMid])byEntity.set(row[iMid],row);
+  if(row[iGid])byEntity.set(row[iGid],row);
+ }
+ for(const sig of predictions.reviewSignals.filter(s=>s.entityId)){
+  const row=byEntity.get(sig.entityId);assert.ok(row,'reconciliation export is missing '+sig.entityId);
+  const st=row[iStatus];
+  assert.notEqual(st,'verified');assert.notEqual(st,'ignored');
+  if(['explicit-quantity','typ-note','column-height-unassigned'].includes(sig.kind))assert.equal(st,'unresolved',sig.kind+' should be unresolved in export');
+  else assert.ok(['draft','unresolved','detail-only'].includes(st),sig.kind+' exported status '+st);
+ }
+ const dlAudit=await download(page,'#audExp');
+ const aRows=csv(dlAudit.text),aH=aRows[0];
+ const rIdx=aH.indexOf('Reason'),sIdx=aH.indexOf('Review status'),pIdx=aH.indexOf('Page');
+ const multiplied=aRows.slice(1).filter(r=>r[rIdx]==='multiplied-callout');
+ assert.equal(multiplied.length,2);for(const r of multiplied){assert.equal(r[sIdx],'open');assert.ok([1,2].includes(+r[pIdx]))}
+ const typ=aRows.slice(1).find(r=>r[rIdx]==='typ-note');assert.ok(typ);assert.equal(typ[sIdx],'open');
+ const missing=aRows.slice(1).find(r=>r[rIdx]==='missing-weight');assert.ok(missing);assert.equal(missing[sIdx],'ignored');
  assert.deepEqual(errs,[]);await ctx.close();
 });

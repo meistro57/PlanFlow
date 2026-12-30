@@ -127,7 +127,7 @@ class Builder{
  }
 }
 function manifestBase(spec,project){
- return{schema:MANIFEST_SCHEMA,version:VERSION,fixtureId:spec.id,tier:spec.tier,seed:spec.seed,project,page:{width:W,height:H},visible:{sheets:[],callouts:[],geometry:[],levels:[],references:[],notes:[]},truth:{sheets:[],members:[],quantityGroups:[],levels:[],references:[],reviewConditions:[],abstentions:[]},scoring:{locationTolerancePt:72,lengthToleranceFt:.02,elevationToleranceFt:.02,weightToleranceLb:1,reviewRadiusPt:120,abstentionRadiusPt:80}}
+ return{schema:MANIFEST_SCHEMA,version:VERSION,fixtureId:spec.id,tier:spec.tier,seed:spec.seed,project,page:{width:W,height:H},visible:{sheets:[],callouts:[],geometry:[],levels:[],references:[],notes:[]},truth:{sheets:[],members:[],quantityGroups:[],levels:[],references:[],reviewConditions:[],abstentions:[]},scoring:{locationTolerancePt:72,lengthToleranceFt:.02,elevationToleranceFt:.02,weightToleranceLb:1,reviewRadiusPt:120,abstentionRadiusPt:80,evidenceRadiusPt:32,geometryTolerancePt:8,locationClaimTolerancePt:2}}
 }
 function addBeamMember(b,{page,section,lengthFt,x,lineY,text},rng){
  const line=b.beamLine({x,lineY,lengthFt});
