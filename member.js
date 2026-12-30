@@ -8,6 +8,8 @@ const rowKey=r=>rkLabel(r,r.page??r.s);
 const normLabel=l=>up(l.label||'');
 const levelKey=l=>rnd(l.ft)+'|'+(l.type||'')+'|'+(l.datum||'')+'|'+normLabel(l);
 const lvlKey=g=>rnd(g.ft)+'|'+(g.type||'')+'|'+(g.datum||'')+'|'+normLabel(g);
+const oldLevelId=g=>'g'+(rnd(g.ft)+'|'+(g.type||'')+'|'+(g.datum||'')).replace(/[^\w-]/g,'_');
+const own=(o,f)=>!!o&&Object.prototype.hasOwnProperty.call(o,f)&&o[f]!==undefined;
 const occKey=(r,a)=>['occ',r.page??r.s,r.kind,r.size,a.x,a.y].join('|');
 const orientation=l=>{if(!Array.isArray(l)||l.length<4)return null;const dx=l[2]-l[0],dy=l[3]-l[1];if(Math.abs(dx)<1e-6&&Math.abs(dy)<1e-6)return null;if(Math.abs(dy)<=Math.abs(dx)*.1)return 'horizontal';if(Math.abs(dx)<=Math.abs(dy)*.1)return 'vertical';return 'angled'};
 function parseFeet(s){const m=/([+-]?\d+)'\s*-?\s*(?:(\d+)(?![\d\/]))?\s*(?:(\d+)\/(\d+))?\s*"?\s*$/.exec(clean(s));return m?+m[1]+((+m[2]||0)+(m[3]?m[3]/m[4]:0))/12:null}
@@ -44,7 +46,7 @@ function build(input){
   const r=rows[ri],page=r.page??r.s,qf=S().qflags(r,()=>undefined);
   const occs=r.at||[];
   const oks=occs.map(a=>occKey(r,a));
-  const rowInfo={rowIndex:ri,rowKey:rowKey(r),kind:r.kind,size:r.size,sheet:r.s,page,memberIds:[],groupIds:[],occurrenceIds:oks,parts:r.parts||1};
+  const rowInfo={rowIndex:ri,rowKey:rowKey(r),kind:r.kind,size:r.size,sheet:r.s,page,memberIds:[],groupIds:[],occurrenceIds:oks,parts:r.parts||1,f:r.f??null,guess:!!r.guess,comp:r.comp||null,ref:!!r.ref,mark:r.mark||null};
   model.rows.push(rowInfo);
   const mkOcc=(a,i)=>({id:oks[i],rowIndex:ri,rowKey:rowInfo.rowKey,sheet:r.s,page,kind:r.kind,size:r.size,x:Math.round(a.x),y:Math.round(a.y),box:a.b||null,text:a.t||'',geometry:Array.isArray(a.l)?[...a.l]:null,qt:a.qt||null,qf:a.qf||null,qp:a.qp||null,explicitQty:a.q!=null?+a.q:null,typ:!!a.typ,parts:a.parts||r.parts||1,source:'drawing-callout'});
   const occRecords=occs.map(mkOcc);model.occurrences.push(...occRecords);
@@ -150,6 +152,21 @@ function migrate(ed,model){
   migrateMap('~lvk','state');migrateMap('~lvl','override');
   st._migrated=true;changed=true;
  }
+ const groups=model.levelGroups||[],curIds=new Set(groups.map(g=>g.id)),alias=new Map();
+ for(const g of groups){const oid=oldLevelId(g);if(curIds.has(oid))continue;if(!alias.has(oid))alias.set(oid,[]);alias.get(oid).push(g)}
+ const keyByTarget=new Map([...(model.members||[]).map(m=>[m.id,m.rowKey]),...(model.quantityGroups||[]).map(g=>[g.id,g.rowKey])]);
+ const remapRefs=(store,prefix)=>{
+  for(const[id,e]of Object.entries(store||{})){
+   if(!e||typeof e!=='object')continue;
+   for(const f of['lo','hi']){
+    const v=e[f];if(typeof v!=='string'||!v||curIds.has(v)||!alias.has(v))continue;
+    const cands=alias.get(v);
+    if(cands.length===1){if(e[f]!==cands[0].id){e[f]=cands[0].id;st.levelsMigrated['ref:'+prefix+':'+id+':'+f]=cands[0].id;changed=true}}
+    else{const rid='rev|legacy-lvref|'+prefix+'|'+id+'|'+f+'|'+v;if(!st.review.some(r=>r.id===rid)){st.review.push({id:rid,type:'legacy-ambiguous-level-reference',rowKey:keyByTarget.get(id)||'',prop:prefix+':'+id,field:f,targetIds:cands.map(c=>c.id),fields:{value:v},message:'Legacy '+f+' level assignment matches more than one named level group and needs review.',status:'open'});changed=true}}
+   }
+  }
+ };
+ remapRefs(st.members,'member');remapRefs(st.groups,'group');
  return{changed,state:st,review:st.review||[]};
 }
 function resolve(model,ed,opts){
@@ -162,7 +179,7 @@ function resolve(model,ed,opts){
   const pendingReview=reviewBlock.has(m.rowKey),rowInfo=rowInfoByIndex.get(m.rowIndex),targetCount=(rowInfo?.memberIds?.length||0)+(rowInfo?.groupIds?.length||0);
   const blocked=pendingReview||(targetCount>1&&m.kind==='col');
   const rowAllowed=!blocked&&targetCount===1;
-  const pick=f=>e[f]!=null&&e[f]!==''?e[f]:(rowAllowed&&ro[f]!=null&&ro[f]!==''?ro[f]:undefined);
+  const pick=f=>own(e,f)?e[f]:(rowAllowed&&own(ro,f)?ro[f]:undefined);
   const size=up(pick('z'))||m.size,kind=pick('k')||m.kind;
   const ignored=occs.some(o=>o.st==='ignored')||e.st==='ignored'||e.status==='ignored';
   const typedQ=occs.map(o=>o.q).find(v=>v!=null&&v!==''&&Number.isSafeInteger(+v)&&+v>=0);
@@ -187,7 +204,7 @@ function resolve(model,ed,opts){
   const pendingReview=reviewBlock.has(g.rowKey),targetCount=(rowInfo?.memberIds?.length||0)+(rowInfo?.groupIds?.length||0);
   const blocked=pendingReview||(g.kind==='col'&&targetCount>1);
   const rowAllowed=!blocked&&targetCount===1;
-  const pick=f=>e[f]!=null&&e[f]!==''?e[f]:(rowAllowed&&ro[f]!=null&&ro[f]!==''?ro[f]:undefined);
+  const pick=f=>own(e,f)?e[f]:(rowAllowed&&own(ro,f)?ro[f]:undefined);
   const occStates=g.occurrenceIds.map(id=>ed?.[id]||{});
   const ignored=occStates.length&&occStates.every(o=>o.st==='ignored')||e.st==='ignored'||e.status==='ignored';
   let base=0;
@@ -212,15 +229,30 @@ function resolve(model,ed,opts){
  for(const info of model.rows||[]){
   const n=(info.memberIds?.length||0)+(info.groupIds?.length||0);
   if(n<=1||info.kind==='col')continue;
-  const ro=ed?.[info.rowKey]||{};
-  if(ro.q==null||ro.q==='')continue;
   if(reviewBlock.has(info.rowKey))continue;
-  const rv=Number(ro.q);if(!Number.isSafeInteger(rv)||rv<0)continue;
-  const row=(opts.rows||[])[info.rowIndex];if(!row)continue;
-  const size=up(ro.z)||row.size,H=(ro.k!==undefined?ro.k:row.kind)||row.kind;
-  let len=row.f;if(ro.f!=null&&ro.f!==''){const f=parseFeet(ro.f);if(Number.isFinite(f)&&f>0)len=f}
-  const lb=w(size),weight=lb==null||len==null?null:lb*len*rv;
-  rowOverrides.push({rowIndex:info.rowIndex,rowKey:info.rowKey,sheet:row.s,size,kind:H,quantity:rv,lengthFt:len,weight,parts:row.parts||1,comp:row.comp||null,lengthBasis:ro.f?'manual-length':row.guess?'estimated':'measured',ignored:false,status:'draft',groupedOverride:true});
+  const ro=ed?.[info.rowKey]||{};
+  const edited=['q','z','k','f','lo','hi','ded'].some(f=>own(ro,f)&&ro[f]!=='');
+  if(!edited)continue;
+  const row=(opts.rows||[])[info.rowIndex]||info;
+  const base=[...members,...groups].filter(x=>x.rowIndex===info.rowIndex),active=base.filter(x=>!x.ignored);
+  const baseQty=active.reduce((a,x)=>a+(x.quantity||0),0);
+  const qPresent=own(ro,'q')&&ro.q!=null&&ro.q!=='';
+  const quantity=qPresent?(Number.isSafeInteger(+ro.q)&&+ro.q>=0?+ro.q:0):baseQty;
+  const size=up(ro.z)||row.size||info.size;
+  const kind=(own(ro,'k')&&ro.k?ro.k:(row.kind||info.kind));
+  const loId=own(ro,'lo')&&ro.lo?ro.lo:'',hiId=own(ro,'hi')&&ro.hi?ro.hi:'',ded=own(ro,'ded')?ro.ded:'';
+  const lo=loId?byId.get(loId):null,hi=hiId?byId.get(hiId):null;
+  const rowF=row.f!=null?row.f:info.f;
+  let len=rowF,lengthBasis=rowF!=null?((row.guess??info.guess)?'estimated':'measured'):null,lengthBad='';
+  if(own(ro,'f')&&ro.f!=null&&ro.f!==''){
+   const f=parseFeet(ro.f);if(Number.isFinite(f)&&f>0){len=f;lengthBasis='manual-length'}else{len=null;lengthBasis='invalid-manual-length'}
+  }else if(lo||hi){
+   if(lo&&hi){const sp=spanFor(lo,hi,ded);len=sp.f;lengthBad=sp.bad||'';lengthBasis=sp.f!=null?'estimated-bearing-difference':'unresolved'}
+   else{len=null;lengthBad='both lower and upper levels are needed';lengthBasis='unresolved'}
+  }
+  const lb=w(size),weight=lb==null||len==null?null:lb*len*quantity;
+  const ignored=!qPresent&&base.length>0&&active.length===0;
+  rowOverrides.push({id:'ro|'+info.rowIndex,mark:row.mark||info.mark||null,rowIndex:info.rowIndex,rowKey:info.rowKey,sheet:row.s??row.sheet??info.sheet,page:row.page??info.page,size,kind,quantity,lengthFt:len,lengthBasis,lengthBad,weight,parts:row.parts||info.parts||1,comp:row.comp||info.comp||null,lower:lo||null,upper:hi||null,deduction:ded??'',deductionFt:ded?(S().deduct(ded)??null):0,ignored,status:ignored?'ignored':quantity>0&&(len==null||lb==null)?'unresolved':'draft',groupedOverride:true,occurrenceIds:info.occurrenceIds||[]});
  }
  return{model,members,groups,levels:allLv,levelGroups:model.levelGroups,rowOverrides,review:st.review||[]};
 }

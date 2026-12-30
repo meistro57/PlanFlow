@@ -160,8 +160,8 @@ function parse(txt){
 let D,ed={},pdf=null,src=null,RAW=null;
 const MM=window.MemberModel;
 const modelReady=()=>!!(D?.model&&MM);
-const resolveModel=()=>modelReady()?MM.resolve(D.model,ed,{weight:lbft}):null;
-const aggregateModel=()=>modelReady()?MM.aggregate(D.model,ed,{weight:lbft}):null;
+const resolveModel=()=>modelReady()?MM.resolve(D.model,ed,{weight:lbft,rows:D.steel?.rows||[]}):null;
+const aggregateModel=()=>modelReady()?MM.aggregate(D.model,ed,{weight:lbft,rows:D.steel?.rows||[]}):null;
 const mStore=()=>{if(!ed['~model']||ed['~model'].schema!==MM.SCHEMA||ed['~model'].version!==MM.VERSION)MM.migrate(ed,D.model);return ed['~model']};
 const mEd=id=>((mStore().members[id])??={});
 const gEd=id=>((mStore().groups[id])??={});
@@ -220,7 +220,7 @@ function list(){
  LVl=levels();lvOpts=v=>LVl.map(l=>`<option value="${esc(l.id)}"${l.id===v?' selected':''}>${esc(l.label||l.type||'level')}${l.datum?' · '+esc(l.datum):''} ${esc(ftin(l.ft))}</option>`).join('');
  const RS=modelReady()?resolveModel():null,mb=RS?new Map(RS.members.map(m=>[m.id,m])):null;
  $('rows').innerHTML=G.map(([s,R])=>`<div class="sheet"><div><h2>${esc(s)}</h2><b class="num" data-g="${esc(s)}"></b></div>`+R.map(r=>{const i=D.steel.rows.indexOf(r),info=modelReady()?mRow(i):null;
-   if(rkind(r)==='col'&&info&&info.memberIds.length&&mb)return info.memberIds.map(id=>memberCard(r,i,id,mb)).join('');
+   if(r.kind==='col'&&info&&info.memberIds.length&&mb)return info.memberIds.map(id=>memberCard(r,i,id,mb)).join('');
    const e=ed[rk(r)]||{},c=rkind(r)==='col',kind=rkind(r),qf=SteelReader.qflags(r,j=>ed[ok(r,j)]),parts=qf.parts||1,qflag=(qf.typ||qf.amb||qf.mult)&&!ed[qid(r)]?(qf.typ?'TYP qty, verify':qf.amb?'Qty ambiguous, verify':`Qty ×${qf.q}, verify`):'';
   const ksel=`<select class="kf" data-r="${i}" data-f="k" aria-label="Member type"><option value="beam"${kind==='beam'?' selected':''}>Beam</option><option value="col"${kind==='col'?' selected':''}>Column</option><option value="plate"${kind==='plate'?' selected':''}>Plate</option></select>`;
   const row=`<div class="sl">${r.unk?`<div class="sz${e.z?'':' need'}"><label for="z${i}">${r.loose?'Beam line with no size':'Header, no size on plan'}</label><input id="z${i}" data-r="${i}" data-f="z" placeholder="Size, like W18X35" value="${esc(e.z??'')}"></div>`:`<div class="size">${ksel} ${esc(rsz(r))}${r.ref?` <span class="soft" style="font-size:15px">reference on ${esc(r.s)} · enter quantity to include</span>`:''}${r.conf&&!e.z?` <span class="flag">or ${esc(r.conf)}?</span>`:r.guess&&!e.z?' <span class="flag">Guess, verify</span>':''}${r.sym&&kind==='col'?' <span class="flag">Column?</span>':''}${allIgn(r)?' <span class="flag">Ignored in Callout check</span>':''}${parts>1?` <span class="flag">Built-up: ${parts} × ${esc(r.comp||'part')}</span>`:''}<span data-qf="${i}">${qflag?`<span class="flag">${esc(qflag)}</span>`:''}</span></div>`}<div class="bw">${r.f?`<div class="bar" style="width:${(r.f/mx*100).toFixed(1)}%"></div>`:''}</div><div class="f${!c&&r.f==null&&!e.f?' need':''}"><label for="f${i}">${c?'Height':'Length'}</label><input id="f${i}" data-r="${i}" data-f="f" placeholder="${c?'9\'-6&quot;':'Type it'}" value="${esc(e.f??(r.f?ftin(r.f,4):''))}"></div><div class="q"><label for="p${i}">${parts>1?'Assemblies':'Pieces'}</label><input id="p${i}" data-r="${i}" data-f="q" inputmode="numeric" value="${esc(e.q??rq(r))}"></div><div class="lb num" data-rw="${i}"></div><div>${pdf?`<button data-see="${i}">Show</button>`:''}</div></div>`;
@@ -229,8 +229,10 @@ function list(){
   return`<div class="slwrap">${row}${lvrow}</div>`}).join('')+'</div>').join('')||'<p>No steel sizes found in the text of this PDF.</p>';
 }
 function listNums(){if(!D.steel)return;
- const RS=modelReady()?resolveModel():null,MB=RS?new Map(RS.members.map(m=>[m.id,m])):null,AG=modelReady()?aggregateModel():null;
- for(const e of document.querySelectorAll('[data-rw]')){const r=D.steel.rows[e.dataset.rw],w=rw(r);e.textContent=w==null?(lbft(rsz(r))==null?'size TBD':'no length'):fmt(w)+' lb'}
+ const RS=modelReady()?resolveModel():null,MB=RS?new Map(RS.members.map(m=>[m.id,m])):null,AG=modelReady()?aggregateModel():null,RO=RS?new Map(RS.rowOverrides.map(r=>[r.rowIndex,r])):null;
+ for(const e of document.querySelectorAll('[data-rw]')){const r=D.steel.rows[e.dataset.rw],o=RO?.get(+e.dataset.rw);
+  if(o){e.textContent=o.ignored?'ignored':o.weight==null?(lbft(o.size)==null?'size TBD':'no length'):fmt(o.weight)+' lb';continue}
+  const w=rw(r);e.textContent=w==null?(lbft(rsz(r))==null?'size TBD':'no length'):fmt(w)+' lb'}
  for(const e of document.querySelectorAll('[data-mw]')){const m=MB?.get(e.dataset.mw);e.textContent=!m?'':m.ignored?'ignored':m.weight==null?(lbft(m.size)==null?'size TBD':'no length'):fmt(m.weight)+' lb'}
  for(const e of document.querySelectorAll('[data-msrc]')){const m=MB?.get(e.dataset.msrc);if(!m)continue;const b=m.legacyBlocked?'legacy assignment needs review':m.lengthBad;e.textContent=b?'Check: '+b:m.lengthBasis==='estimated-bearing-difference'?'estimated bearing difference':m.lengthBasis==='manual-length'?'manual length':m.lengthBasis?`length ${m.lengthBasis}`:'no height yet';e.classList.toggle('flag',!!b);e.classList.toggle('soft',!b)}
  for(const e of document.querySelectorAll('[data-src]')){const r=D.steel.rows[e.dataset.src];const b=hgt(r)?.bad;e.textContent=b?'Check: '+b:rsrc(r)?`height ${rsrc(r)}`:'no height yet';e.classList.toggle('flag',!!b);e.classList.toggle('soft',!b)}
@@ -243,8 +245,10 @@ function checks(){
  D.steel.rows.forEach((r,i)=>{if(allIgn(r))return;const z=ed[rk(r)]?.z;
   const info=modelReady()?mRow(i):null;
   if(rkind(r)==='col'&&info&&info.memberIds.length&&mbm){
-   for(const mid of info.memberIds){const m=mbm.get(mid);if(!m||m.ignored||m.kind!=='col')continue;const a=r.at[m.atIndex]||r.at[0];if(!a)continue;const mr={...r,size:m.size};const bad=m.lengthBad||(m.lower&&m.upper?hgt(mr)?.bad:'');const noSize=lbft(m.size)==null,noLen=m.lengthFt==null;
-    if(noSize||noLen||bad)add('col',mr,a,`${m.size.replace(/ COLUMN$/,'')}${m.mark?' '+m.mark:''} COL: CHECK`,`${m.size.replace(/ COLUMN$/,'')} column ${m.mark||''}, ${bad||'size or height incomplete'}`,bad?'Fix the levels or deduction for this member. This column has no weight until then.':noSize?'No catalog weight matches this column size.':'Confirm this column height or bearing levels.',i,{mid})}
+   for(const mid of info.memberIds){const m=mbm.get(mid);if(!m||m.ignored||m.kind!=='col')continue;const a=r.at[m.atIndex]||r.at[0];if(!a)continue;const mr={...r,size:m.size};const bad=m.lengthBad||(m.lower&&m.upper?hgt(mr)?.bad:'');const noSize=lbft(m.size)==null,noLen=m.lengthFt==null,label=m.size.replace(/ COLUMN$/,'');
+    if(noSize)add('wt',mr,a,`${label}${m.mark?' '+m.mark:''} COL: NO SIZE`,`${label} column ${m.mark||''}, no catalog weight matches this size`,'No catalog weight matches this column size. Confirm or supply the section size.',i,{mid,part:'size'});
+    if(noLen||bad)add('col',mr,a,`${label}${m.mark?' '+m.mark:''} COL: CHECK`,`${label} column ${m.mark||''}, ${bad||'size or height incomplete'}`,bad?'Fix the levels or deduction for this member. This column has no weight until then.':'Confirm this column height or bearing levels.',i,{mid,part:'length'});
+    if(m.flags?.conflict)add('conf',mr,a,`${m.size} OR ${m.flags.conflict}?`,`${m.size} or ${m.flags.conflict}? Two sizes on one column`,`The tag says ${m.size}, but a note pointing at the same member says ${m.flags.conflict}. The list uses ${m.size} until someone decides.`,i,{mid,part:'section-conflict'})}
    return;
   }
   if(r.loose){if(on(r.s)&&!z)add('line',r,r.at[0],`NO SIZE, ${L(r.f)}`,`Beam line with no size, ${L(r.f)}`,'A heavy beam line with no size found beside it. It could be existing steel, wood, or a missing callout.',i);return}
@@ -264,9 +268,9 @@ function checks(){
   add('ref',r,{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,b:[(b[2]-b[0])/2,(b[3]-b[1])/2]},`${l.n}/${l.toS}: ${amb?'UNRESOLVED':sheet?'NOT IN SET':'VIEW UNRESOLVED'}`,
    sheet?`Points to ${l.toS}, which is not in this set`:amb?`Points to ${l.n}/${l.toS}, but more than one target matches${cl?`: ${cl}`:''}`:`Points to ${l.n}/${l.toS}, but view ${l.n} was not recognized on ${l.toS}`,
    sheet?'The reference may have the wrong sheet number, or that sheet was left out of this set.':amb?`More than one sheet or view matches this reference${cl?`: ${cl}`:''}. Rename a duplicate sheet or check which one is intended.`:'The view may not have been recognized from its title. Check the destination sheet.')}
- for(const rv of ed['~model']?.review||[]){if(rv.status==='resolved'||ed[rv.id])continue;const info=D.model?.rows?.find(x=>x.rowKey===rv.rowKey);const s=info?.sheet||'';o.push({id:rv.id,k:'legacy',s,page:info?.page||0,a:{x:0,y:0,b:[0,0]},tag:'LEGACY REVIEW',title:rv.type==='legacy-ambiguous-level'?'Legacy level edit needs review':'Legacy assignment needs review',note:rv.message+' Saved fields: '+Object.keys(rv.fields||{}).join(', '),i:-1,review:rv})}
+ for(const rv of ed['~model']?.review||[]){if(rv.status==='resolved'||ed[rv.id])continue;const info=D.model?.rows?.find(x=>x.rowKey===rv.rowKey);const s=info?.sheet||'';o.push({id:rv.id,k:'legacy',s,page:info?.page||0,a:{x:0,y:0,b:[0,0]},tag:'LEGACY REVIEW',title:rv.type==='legacy-ambiguous-level'?'Legacy level edit needs review':rv.type==='legacy-ambiguous-level-reference'?'Legacy level assignment needs review':'Legacy assignment needs review',note:rv.message+' Saved fields: '+Object.keys(rv.fields||{}).join(', '),i:-1,review:rv})}
  const rank=s=>order(s);o.sort((a,b)=>rank(a.s)-rank(b.s)||a.s.localeCompare(b.s)||['legacy','qty','wt','unknown','conf','ref','line','guess','size','len','place','col','bp'].indexOf(a.k)-['legacy','qty','wt','unknown','conf','ref','line','guess','size','len','place','col','bp'].indexOf(b.k));
- o.forEach((c,i)=>{c.no=i+1;c.ok=!!ed[c.id]||!!(c.mid&&mbm?.get(c.mid)?.verified)});return o;
+ o.forEach((c,i)=>{c.no=i+1;c.ok=!!ed[c.id]});return o;
 }
 const SUBJ={ref:'VERIFY - Reference',conf:'VERIFY - Conflict',line:'VERIFY - No size',guess:'VERIFY - Guess',size:'VERIFY - No size',len:'VERIFY - No length',place:'VERIFY - Location',col:'VERIFY - Column wall',bp:'VERIFY - Plate size',qty:'VERIFY - Quantity',wt:'VERIFY - No weight',unknown:'VERIFY - Unparsed callout'};
 let C=[];const ASK=c=>['line','size','conf'].includes(c.k);
@@ -325,11 +329,11 @@ const midTyped=(row,t)=>t?.mid&&row?ed['~model']?.members?.[t.mid]?.q??ed[rk(row
 function occs(){
  const out=[];
  if(D.steel){
-  const tmap=new Map();
-  if(modelReady()){const rs=resolveModel();for(const m of rs.members)for(const id of m.occurrenceIds)tmap.set(id,{mid:m.id,mark:m.mark,size:m.size,kind:m.kind});for(const g of rs.groups)for(const id of g.occurrenceIds)tmap.set(id,{gid:g.id,mark:g.mark,size:g.size,kind:g.kind})}
-  D.steel.rows.forEach((row,ri)=>{const kind=rkind(row),qf=SteelReader.qflags(row,j=>ed[ok(row,j)]);row.at.forEach((a,ai)=>{
-  let key=ok(row,ai),e=ed[key]||{},t=tmap.get(key),size=t?.size||rsz(row),mk=t?.kind||kind,f=rf(row),q=SteelReader.pieceAt(row,ai,j=>ed[ok(row,j)]),st=e.st,mr=t?.mid?(modelReady()?resolveModel():null)?.members?.find(x=>x.id===t.mid):null;
-  if(mr){f=mr.lengthFt??f;if(mr.ignored)st=st||'ignored'}const unres=!!(row.unk||row.conf||row.guess||row.ref||row.loose||(mk==='col'&&(lbft(size)==null||f==null||(mr&&mr.lengthBad)))||qf.mult||qf.amb||qf.typ);
+  const tmap=new Map(),RSm=modelReady()?resolveModel():null,OV=new Map((RSm?.rowOverrides||[]).map(r=>[r.rowIndex,r]));
+  if(RSm){for(const m of RSm.members)for(const id of m.occurrenceIds)tmap.set(id,{mid:m.id,mark:m.mark,size:m.size,kind:m.kind});for(const g of RSm.groups)for(const id of g.occurrenceIds)tmap.set(id,{gid:g.id,mark:g.mark,size:g.size,kind:g.kind})}
+  D.steel.rows.forEach((row,ri)=>{const kind=rkind(row),qf=SteelReader.qflags(row,j=>ed[ok(row,j)]),ov=OV.get(ri);row.at.forEach((a,ai)=>{
+  let key=ok(row,ai),e=ed[key]||{},t=tmap.get(key),size=ov?.size||t?.size||rsz(row),mk=ov?.kind||t?.kind||kind,f=ov?ov.lengthFt:rf(row),q=SteelReader.pieceAt(row,ai,j=>ed[ok(row,j)]),st=e.st,mr=t?.mid?RSm?.members?.find(x=>x.id===t.mid):null;
+  if(mr){f=ov?ov.lengthFt:(mr.lengthFt??f);if(mr.ignored)st=st||'ignored'}if(ov?.ignored)st=st||'ignored';const unres=!!(row.unk||row.conf||row.guess||row.ref||row.loose||(mk==='col'&&(lbft(size)==null||f==null||((mr&&mr.lengthBad)||ov?.lengthBad)))||qf.mult||qf.amb||qf.typ);
   out.push({key,ri,ai,row,mid:t?.mid,gid:t?.gid,mark:t?.mark||'',size,kind:mk,f,q,raw:e.q,typed:midTyped(row,t),st:st||(unres?'unresolved':'draft'),re:e.re||'',s:row.s,page:row.page,x:a.x,y:a.y,a,unres,parsed:a.q,qt:a.qt,qf:a.qf,qp:a.qp,typ:a.typ,parts:qf.parts,comp:q*(qf.parts||1),qamb:qf.amb,qmult:qf.mult})})})}
  else if(D.mine)D.mine.filter(m=>isBeam(m)||isCol(m)).forEach((m,i)=>{const key='occ:'+(m.k||('m'+i)),e=ed[key]||{},kind=isCol(m)?'col':'beam';
   out.push({key,m,size:m.l,kind,f:isBeam(m)?len(m):feet(ed[m.k]?.h),q:cnt0(m)??0,raw:ed[m.k]?.q,st:e.st||'draft',re:e.re||'',s:m.s,page:0,x:0,y:0,a:null,unres:false})});
@@ -379,7 +383,7 @@ const occGo=key=>{const o=occs().find(x=>x.key===key);if(!o||!pdf||!o.page)retur
 $('coList').addEventListener('click',e=>{const b=e.target.dataset;if(b.go)occGo(b.go);if(b.st){const key=e.target.closest('[data-key]').dataset.key,o=occs().find(x=>x.key===key);if(!o)return;const e2=ed[o.key]??={},was=e2.st==='ignored';if(b.st==='verified'){e2.st=e2.st==='verified'?'draft':'verified';if(e2.st==='verified')delete e2.re}else{e2.st=e2.st==='ignored'?'draft':'ignored'}ed[o.key]=e2;if(was!==(e2.st==='ignored'))occSync(o);else{save();check()}}});
 $('coList').addEventListener('input',e=>{const o=e.target.dataset.occ,f=e.target.dataset.f;if(!o||!f)return;const v=e.target.value;if(f!=='q'){(ed[o]??={})[f]=v;save();return}const x=occs().find(x=>x.key===o);if(!x)return;if(ed[o]?.st==='verified')delete ed[o].st;if(x.row){clearRowChecks(x.row);clearRowQty(x.row);clearRowVerified(x.row)}(ed[x.m?x.m.k:o]??={}).q=v;occSync(x)});
 for(const i of['coSheet','coSize','coType','coStatus'])$(i).onchange=check;
-$('coExp').onclick=()=>{const rows=occs();const data=PlanExport.toCSV([['Sheet','Size','Type','Length','Qty','Components','Status','Reason','Source','Source text','Parsed qty','Qty source','Qty text','X','Y','Member ID','Quantity group'],...rows.map(o=>[o.s,o.size,o.kind,o.f==null?'':o.f.toFixed(4),o.q,o.comp??o.q,o.st,o.re||'',o.row?(o.row.ref?'reference only':o.row.unk?'header':o.row.guess?'estimated':'measured'):'markup',o.a?.t||o.m?.c||'',o.parsed??'',o.qf?o.qf+(o.qp?'/'+o.qp:''):'',o.qt||'',o.x,o.y,o.mid||'',o.gid||''])]);try{(async()=>{if(window.claude?.use){const d=await claude.use('downloads');if(d)await d.save({filename:'planflow-reconciliation.csv',data})}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download='planflow-reconciliation.csv';a.click()}})();say('Reconciliation CSV ready.')}catch{say('The download was not saved.')}};
+$('coExp').onclick=()=>{const rows=occs();const data=PlanExport.toCSV([['Sheet','Size','Type','Length','Qty','Components','Status','Reason','Source','Source text','Parsed qty','Qty source','Qty text','X','Y','Member ID','Quantity group','Steel list qty'],...rows.map(o=>[o.s,o.size,o.kind,o.f==null?'':o.f.toFixed(4),o.q,o.comp??o.q,o.st,o.re||'',o.row?(o.row.ref?'reference only':o.row.unk?'header':o.row.guess?'estimated':'measured'):'markup',o.a?.t||o.m?.c||'',o.parsed??'',o.qf?o.qf+(o.qp?'/'+o.qp:''):'',o.qt||'',o.x,o.y,o.mid||'',o.gid||'',o.typed!=null&&o.typed!==''?o.typed:''])]);try{(async()=>{if(window.claude?.use){const d=await claude.use('downloads');if(d)await d.save({filename:'planflow-reconciliation.csv',data})}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download='planflow-reconciliation.csv';a.click()}})();say('Reconciliation CSV ready.')}catch{say('The download was not saved.')}};
 function draw(){
  $('src').textContent=D.pdf?'Read from the drawing PDF, so callouts in every font are here.':"Bluebeam only exports text drawn in AutoCAD SHX fonts, so callouts in other fonts won't be here.";
  $('file').textContent=D.doc?`${D.doc} · ${fmt(D.n)} entries`:'Open a drawing set to get started';$('figs').hidden=$('wipe').hidden=!D.doc;if(!D.doc)$('wq').hidden=true;
@@ -403,7 +407,7 @@ function notes(){
  const hi=t=>{if(!q)return esc(t);let out='',i=0,l=t.toLowerCase(),j;while((j=l.indexOf(q,i))>=0){out+=esc(t.slice(i,j))+'<mark>'+esc(t.slice(j,j+q.length))+'</mark>';i=j+q.length}return out+esc(t.slice(i))};
  $('list').innerHTML=f.map(([t,p])=>{const k=Object.keys(p);return`<div class="note"><div>${hi(t)}</div><div class="soft">${esc(k.length>8?`${k.length} sheets`:k.map(x=>x+(p[x]>1?` × ${p[x]}`:'')).join(', '))}</div></div>`}).join('')||'<p>Nothing matches. Try a shorter search or all sheets.</p>';
 }
-const colMembersLive=()=>{const rs=modelReady()?resolveModel():null;return rs?rs.members.filter(m=>m.kind==='col'&&on(m.sheet)):[]};
+const colMembersLive=()=>{const rs=modelReady()?resolveModel():null;return rs?[...rs.members.filter(m=>m.kind==='col'&&on(m.sheet)),...rs.rowOverrides.filter(m=>m.kind==='col'&&on(m.sheet))]:[]};
 function levelsView(){
  if(!D?.steel){$('lvs').innerHTML='<p>Open a drawing set first.</p>';return}
  const all=levelModel();
@@ -433,7 +437,7 @@ $('baApply').onclick=()=>{const sz=$('baSize').value,lo=$('baLo').value,hi=$('ba
  if(L&&H&&!MM.levelsCompatible(L,H)){say('Those levels use incompatible or unknown datums. Nothing was changed.');return}
  if(L&&H&&H.ft<=L.ft){say('The upper level has to be above the lower level. Nothing was changed.');return}
  if(!pendingBulk||pendingBulk.sz!==sz||pendingBulk.lo!==lo||pendingBulk.hi!==hi){pendingBulk={sz,lo,hi,n:cols.length};$('baApply').textContent=`Confirm ${pl(cols.length,'member')}`;say(`Will assign levels to ${pl(cols.length,'column member')}. Click Confirm, or change the selection to cancel.`);return}
- let n=0;for(const m of cols){const e=mEd(m.id);if(lo)e.lo=lo;if(hi)e.hi=hi;clearMemberState(m.id);n++}
+ let n=0;for(const m of cols){if(m.groupedOverride){const r=ed[m.rowKey]??={};if(lo)r.lo=lo;if(hi)r.hi=hi;const rr=D.steel.rows[m.rowIndex];if(rr){clearRowChecks(rr);clearRowVerified(rr)}}else{const e=mEd(m.id);if(lo)e.lo=lo;if(hi)e.hi=hi;clearMemberState(m.id)}n++}
  pendingBulk=null;$('baApply').textContent='Apply to columns';save();list();verify();nums();levelsView();scheduleView();say(`Assigned levels to ${pl(n,'column member')}.`)};
 $('lvAdd').onclick=()=>{const t=$('lvType').value,raw=$('lvIn').value.trim();if(!raw)return;const f=window.SteelReader?.parseLen(raw)??feet(raw);if(f==null){say(`Type a length like 101'-6".`);return}const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const name=clean($('lvName')?.value||''),datum=clean($('lvDatum')?.value||'');(ed['~lv']??=[]).push({id,type:t,label:name||{FTG:'T/FTG',SLAB:'T/SLAB',STEEL:'T/STEEL',FIN:'FIN FLOOR'}[t],datum,ft:f});$('lvIn').value='';if($('lvName'))$('lvName').value='';if($('lvDatum'))$('lvDatum').value='';clearColChecks();save();levelsView();list();verify();nums();scheduleView();say('Level added. Assign it to a column in the steel list.')};
 $('lvs').addEventListener('click',e=>{const d=e.target.dataset;
@@ -448,6 +452,9 @@ $('lvs').addEventListener('change',e=>{const d=e.target.dataset.lvedit;if(d==nul
  lvEdit=null;clearColChecks();save();levelsView();list();verify();nums();scheduleView()});
 let schScale={loF:0,hiF:12,H:460,pad:34},schCols=[];
 const schY=f=>schScale.pad+(schScale.hiF-f)/(schScale.hiF-schScale.loF)*(schScale.H-2*schScale.pad);
+const lvConfirmed=l=>l&&(l.state==='confirmed'||l.state==='manual')?l:null;
+const colLevels=m=>{const lo=lvConfirmed(m.lower),hi=lvConfirmed(m.upper);return{lo,hi}};
+const setColLevel=(m,field,id)=>{if(m.groupedOverride){(ed[m.rowKey]??={})[field]=id;const r=D.steel.rows[m.rowIndex];if(r){clearRowChecks(r);clearRowVerified(r)}}else{const e=mEd(m.id);e[field]=id;clearMemberState(m.id)}};
 const schSnap=f=>{const lv=levels();if(!lv.length)return null;let best=lv[0],bd=1e9;for(const l of lv){const dd=Math.abs(l.ft-f);if(dd<bd){bd=dd;best=l}}return best};
 function scheduleView(){
  const el=$('sch');if(!el)return;
@@ -460,18 +467,18 @@ function scheduleView(){
  const span=Math.max(1,hiF-loF);loF-=span*.08;hiF+=span*.08;schScale={loF,hiF,H:460,pad:34};
  const y=schY;
  const axis=`<div class="sch-axis">${lv.map(l=>`<div class="ln" style="top:${y(l.ft)}px"></div><div class="lv" style="top:${y(l.ft)}px">${esc(l.label||l.type||'')}${l.datum?' · '+esc(l.datum):''} ${esc(ftin(l.ft))}</div>`).join('')}</div>`;
- const tracks=cols.map((m,i)=>{const e=ed['~model']?.members?.[m.id]||{},lo=lvl(e.lo),hi=lvl(e.hi);
+ const tracks=cols.map((m,i)=>{const{lo,hi}=colLevels(m);
   const tag=`<div class="tag">${esc(m.mark||'')}</div><div class="sz">${esc(m.size)}</div>`;
   if(!lo||!hi)return`<div class="sch-track" data-member="${esc(m.id)}">${tag}<div class="soft" style="position:absolute;left:2px;bottom:6px;font-size:10px">${m.ignored?'ignored':'unassigned'}</div></div>`;
   const y0=Math.min(y(lo.ft),y(hi.ft)),y1=Math.max(y(lo.ft),y(hi.ft));
   return`<div class="sch-track" data-member="${esc(m.id)}">${tag}<div class="bar" title="${esc(m.lengthBad||'')}" style="${m.lengthBad?'background:var(--red);':''}top:${y0}px;height:${Math.max(6,y1-y0)}px"></div><div class="hnd" data-sch="${i}" data-end="lo" style="top:${y(lo.ft)-5}px" title="Lower"></div><div class="hnd hi" data-sch="${i}" data-end="hi" style="top:${y(hi.ft)-5}px" title="Upper"></div></div>`});
- el.innerHTML=`<div class="sch" style="height:${schScale.H}px">${axis}${tracks.join('')}</div><div class="sch-lane soft">Unassigned: ${cols.filter(m=>{const e=ed['~model']?.members?.[m.id]||{};return !(lvl(e.lo)&&lvl(e.hi))}).map(m=>`<span class="flag" style="margin-right:8px">${esc(m.mark||'')} ${esc(m.size)}</span>`).join('')||'none'}</div>`;
+ el.innerHTML=`<div class="sch" style="height:${schScale.H}px">${axis}${tracks.join('')}</div><div class="sch-lane soft">Unassigned: ${cols.filter(m=>{const{lo,hi}=colLevels(m);return !(lo&&hi)}).map(m=>`<span class="flag" style="margin-right:8px">${esc(m.mark||'')} ${esc(m.size)}</span>`).join('')||'none'}</div>`;
 }
 let schDrag=null;
 $('sch').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-sch]');if(!h)return;const i=+h.dataset.sch,end=h.dataset.end,r=schCols[i];if(!r)return;schDrag={i,end,id:r.id,mark:r.mark};h.setPointerCapture(e.pointerId);e.preventDefault()});
 $('sch').addEventListener('pointermove',e=>{if(!schDrag)return;const s=schSnap((schScale.hiF-(e.clientY-$('sch').querySelector('.sch').getBoundingClientRect().top-schScale.pad)/(schScale.H-2*schScale.pad)*(schScale.hiF-schScale.loF)));if(s)schDrag.snap=s});
-$('sch').addEventListener('pointerup',()=>{if(!schDrag)return;const s=schDrag.snap,e=ed['~model']?.members?.[schDrag.id]||{},other=s&&lvl(e[schDrag.end==='lo'?'hi':'lo']);if(other&&(schDrag.end==='lo'?s.ft>=other.ft:s.ft<=other.ft))say('The upper level has to be above the lower level. Nothing was changed.');else if(other&&!MM.levelsCompatible(other,s))say('Those levels use incompatible or unknown datums. Nothing was changed.');else if(s){const me=mEd(schDrag.id);me[schDrag.end]=s.id;clearMemberState(schDrag.id);save();list();verify();nums();levelsView();scheduleView();say(`${schDrag.mark||''} ${schDrag.end} → ${s.label||s.type}${s.datum?' · '+s.datum:''} ${ftin(s.ft)} (estimated bearing difference)`)}schDrag=null});
-$('scExp').onclick=()=>{const cols=colMembersLive();const data=PlanExport.toCSV([['Mark','Size','Sheet','Qty','Components','Lower','Upper','Span (ft)','Weight (lb)','Status'],...cols.map(m=>{const e=ed['~model']?.members?.[m.id]||{},lo=lvl(e.lo),hi=lvl(e.hi),f=m.lengthFt,w=m.weight;const basis=m.lengthBad?'Check: '+m.lengthBad:m.lengthBasis==='estimated-bearing-difference'?'estimated bearing difference':m.lengthBasis==='manual-length'?'manual length':m.lengthBasis||'draft';return[m.mark||'',m.size,m.sheet,m.quantity,m.quantity*(m.parts||1),lo?ftin(lo.ft):'',hi?ftin(hi.ft):'',f==null?'':f.toFixed(4),w==null?'':w.toFixed(1),basis]})]);
+$('sch').addEventListener('pointerup',()=>{if(!schDrag)return;const s=schDrag.snap,col=schCols.find(m=>m.id===schDrag.id),{lo,hi}=colLevels(col||{}),other=s&&(schDrag.end==='lo'?hi:lo);if(other&&(schDrag.end==='lo'?s.ft>=other.ft:s.ft<=other.ft))say('The upper level has to be above the lower level. Nothing was changed.');else if(other&&!MM.levelsCompatible(other,s))say('Those levels use incompatible or unknown datums. Nothing was changed.');else if(s&&col){setColLevel(col,schDrag.end,s.id);save();list();verify();nums();levelsView();scheduleView();say(`${schDrag.mark||''} ${schDrag.end} → ${s.label||s.type}${s.datum?' · '+s.datum:''} ${ftin(s.ft)} (estimated bearing difference)`)}schDrag=null});
+$('scExp').onclick=()=>{const cols=colMembersLive();const data=PlanExport.toCSV([['Mark','Size','Sheet','Qty','Components','Lower','Upper','Span (ft)','Weight (lb)','Status'],...cols.map(m=>{const{lo,hi}=colLevels(m),f=m.lengthFt,w=m.weight;const basis=m.lengthBad?'Check: '+m.lengthBad:m.lengthBasis==='estimated-bearing-difference'?'estimated bearing difference':m.lengthBasis==='manual-length'?'manual length':m.lengthBasis||'draft';return[m.mark||'',m.size,m.sheet,m.quantity,m.quantity*(m.parts||1),lo?ftin(lo.ft):'',hi?ftin(hi.ft):'',f==null?'':f.toFixed(4),w==null?'':w.toFixed(1),basis]})]);
  try{(async()=>{if(window.claude?.use){const d=await claude.use('downloads');if(d)await d.save({filename:'planflow-column-schedule.csv',data})}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download='planflow-column-schedule.csv';a.click()}})();say('Schedule CSV ready.')}catch{say('The download was not saved.')}};
 function md(s){let h=String(s).replace(/\r\n?/g,'\n').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
  h=h.replace(/^###\s+(.*)$/gm,'<h4>$1</h4>').replace(/^##\s+(.*)$/gm,'<h3>$1</h3>').replace(/^#\s+(.*)$/gm,'<h2>$1</h2>');
@@ -592,7 +599,7 @@ $('w1').onclick=()=>wipe(false);$('w2').onclick=()=>wipe(true);
 async function restore(){try{const r=await idb('readonly',s=>s.get('last'));if(r&&!busy&&!pdf)await read(new File([r.blob],r.name,{type:'application/pdf'}),true)}catch{}}
 const applyProp=(prop,row,mid)=>{if(!prop||prop.compatible===false){say('Those levels use incompatible datums or local names. Nothing was changed.');return}const lo=prop.lower.key?confirmByKey(prop.lower.key):confirmByFt(prop.lower.ft,prop.lower.type,prop.lower.datum),hi=prop.upper.key?confirmByKey(prop.upper.key):confirmByFt(prop.upper.ft,prop.upper.type,prop.upper.datum);if(!lo||!hi){say('Confirm the proposed levels in the Levels view first. Nothing was changed.');return}save();if(mid){const e=mEd(mid);e.lo=lo.id;e.hi=hi.id;clearMemberState(mid)}else{const k=rk(row);ed[k]=ed[k]||{};ed[k].lo=lo.id;ed[k].hi=hi.id;clearRowChecks(row);clearRowVerified(row)}save();list();verify();nums();levelsView();scheduleView();say(`Proposed ${ftin(prop.diff)} applied as an estimated bearing difference.`)};
 $('rows').addEventListener('click',e=>{const d=e.target.dataset;if(d.see!=null){showRow(D.steel.rows[d.see]);return}if(d.mv){const cur=resolveModel()?.members?.find(x=>x.id===d.mv),eobj=mEd(d.mv);if(cur?.verified){delete eobj.st;clearMemberState(d.mv)}else eobj.st='verified';save();list();verify();nums();return}if(d.mprop!=null){const m=D.model?.members?.find(x=>x.id===d.mprop);if(m)applyProp(m.proposal,null,m.id);return}if(d.prop!=null){const r=D.steel.rows[d.prop];applyProp(r.prop,r)}});
-const markCheck=(c,on)=>{if(on)ed[c.id]=1;else delete ed[c.id];if(c.mid){if(on)mEd(c.mid).st='verified';else delete mEd(c.mid).st}};
+const markCheck=(c,on)=>{if(on)ed[c.id]=1;else delete ed[c.id]};
 $('cks').addEventListener('click',e=>{const b=e.target.dataset;if(b.go!=null){const c=C[b.go];location.hash='drawing';setTimeout(()=>pick(C.find(x=>x.id===c.id),true),30)}
  if(b.ok!=null){const c=C[b.ok];markCheck(c,!c.ok);save();list();verify();nums()}});
 $('cks').addEventListener('change',e=>{const z=e.target.dataset.vz;if(z==null||!e.target.value.trim())return;const[i,mid]=z.split('|');setSize(+i,e.target.value,mid)});
