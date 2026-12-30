@@ -19,7 +19,9 @@ jobs:
         with:
           node-version: '20'
       - name: Run Node test suites
-        run: node --test tests/regression.cjs tests/member.cjs tests/shop.cjs tests/export.cjs
+        run: node --test tests/regression.cjs tests/member.cjs tests/shop.cjs tests/export.cjs tests/lab.cjs
+      - name: Verify accuracy lab baseline
+        run: node lab/benchmark.cjs --check
 
   browser-tests:
     name: Browser smoke tests
